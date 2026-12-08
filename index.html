@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TubeFetch — Local YouTube Downloader</title>
+  <title>yt-downloader</title>
   <style>
     :root {
       --bg: #0b0d12;
@@ -725,8 +725,8 @@
           </svg>
         </div>
         <div>
-          <h1>TubeFetch</h1>
-          <p>Local HTML YouTube Downloader</p>
+          <h1>yt-downloader</h1>
+          <p>Local HTML Video Downloader</p>
         </div>
       </div>
 
@@ -739,7 +739,7 @@
     <div class="banner" id="offlineBanner">
       <strong id="bannerTitle">Browser Mode — Local Companion Server Not Connected</strong>
       <span id="bannerDesc">
-        GitHub Pages is static HTML, so direct browser downloads are blocked by YouTube CORS. You can still preview videos &amp; copy ready-to-run <code>yt-dlp</code> commands below, or start your local companion server (<code>./start.sh</code>) for one-click downloads.
+        GitHub Pages is static HTML, so direct browser downloads are blocked by CORS. You can still preview videos &amp; copy ready-to-run <code>yt-dlp</code> commands below, or start your local companion server (<code>./start.sh</code>) for one-click downloads.
       </span>
       <div class="backend-row">
         <input
@@ -758,7 +758,7 @@
     <section class="card">
       <div class="section-header">
         <div>
-          <div class="section-title">Paste a YouTube Video URL</div>
+          <div class="section-title">Paste a YT Video URL</div>
           <div class="section-sub">Fetch video details, pick your format or resolution, and download locally.</div>
         </div>
       </div>
@@ -852,7 +852,7 @@
         <button type="button" class="btn btn-secondary btn-sm" id="refreshFilesBtn">Refresh</button>
       </div>
       <div class="files-list" id="filesList">
-        <div class="empty-state">No downloads yet. Paste a YouTube link above to get started.</div>
+        <div class="empty-state">No downloads yet. Paste a YT link above to get started.</div>
       </div>
     </section>
 
@@ -873,7 +873,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "tubefetch_backend_url";
+    const STORAGE_KEY = "yt_downloader_backend_url";
     const IS_LOCAL_HOST =
       window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
     const DEFAULT_API_BASE = IS_LOCAL_HOST ? "" : "http://127.0.0.1:8787";
@@ -1183,11 +1183,11 @@
     async function fetchInfoBrowserFallback(url) {
       const videoId = extractYouTubeId(url);
       if (!videoId) {
-        throw new Error("Please enter a valid YouTube video URL (youtube.com or youtu.be).");
+        throw new Error("Please enter a valid YT video URL (youtube.com or youtu.be).");
       }
       const canonicalUrl = `https://www.youtube.com/watch?v=${videoId}`;
-      let title = `YouTube Video (${videoId})`;
-      let uploader = "YouTube";
+      let title = `YT Video (${videoId})`;
+      let uploader = "YT";
       let thumbnail = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 
       try {
@@ -1225,7 +1225,7 @@
       showError("");
       const url = els.urlInput.value.trim();
       if (!url) {
-        showError("Please paste a YouTube URL first.");
+        showError("Please paste a YT URL first.");
         return;
       }
 
@@ -1273,7 +1273,7 @@
       if (!backendConnected) {
         const videoId = extractYouTubeId(url);
         if (!videoId) {
-          showError("Please enter a valid YouTube URL (youtube.com or youtu.be).");
+          showError("Please enter a valid YT URL (youtube.com or youtu.be).");
           return;
         }
         const cmd = buildYtDlpCliCommand(url, fmt, subtitles);
@@ -1392,7 +1392,7 @@
         const files = data.files || [];
 
         if (files.length === 0) {
-          els.filesList.innerHTML = `<div class="empty-state">No downloads yet. Paste a YouTube link above to get started.</div>`;
+          els.filesList.innerHTML = `<div class="empty-state">No downloads yet. Paste a YT link above to get started.</div>`;
           return;
         }
 
@@ -1502,7 +1502,7 @@
     els.quickDownloadBtn.addEventListener("click", async () => {
       const url = els.urlInput.value.trim();
       if (!url) {
-        showError("Please paste a YouTube URL first.");
+        showError("Please paste a YT URL first.");
         return;
       }
       if (!backendConnected) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Local zero-dependency HTTP server for the HTML YouTube Downloader webapp.
+Local zero-dependency HTTP server for the yt-downloader HTML webapp.
 Serves index.html and bridges requests to locally installed yt-dlp and ffmpeg.
 """
 
@@ -100,13 +100,13 @@ def find_binary(name: str) -> Optional[str]:
 def validate_youtube_url(url: str) -> str:
     url = (url or "").strip()
     if not url:
-        raise ValueError("Please enter a YouTube URL.")
+        raise ValueError("Please enter a YT URL.")
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise ValueError("URL must start with http:// or https://.")
     host = (parsed.hostname or "").lower()
     if host not in ALLOWED_HOSTS:
-        raise ValueError("Only YouTube URLs (youtube.com or youtu.be) are supported.")
+        raise ValueError("Only YT URLs (youtube.com or youtu.be) are supported.")
     return url
 
 
@@ -266,7 +266,7 @@ def run_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
             bufsize=1,
             env=env,
         )
-        job.update(proc=proc, status="downloading", message="Connecting to YouTube...")
+        job.update(proc=proc, status="downloading", message="Connecting to video source...")
     except Exception as exc:
         job.update(status="error", error=str(exc), message="Failed to start yt-dlp")
         return
@@ -723,7 +723,7 @@ def bind_server(host: str, preferred_port: int, allow_fallback: bool) -> Threadi
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="TubeFetch local YouTube downloader server")
+    parser = argparse.ArgumentParser(description="yt-downloader local companion server")
     parser.add_argument("--host", default=os.environ.get("YT_WEBAPP_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--open", action="store_true", help="Open the webapp in the default browser")
@@ -736,7 +736,7 @@ def main() -> None:
     server = bind_server(args.host, preferred_port, allow_fallback=not explicit_port)
     actual_port = server.server_address[1]
     url = f"http://{args.host}:{actual_port}"
-    print(f"YouTube Downloader Webapp running at {url}")
+    print(f"yt-downloader running at {url}")
     print(f"Downloads folder: {DOWNLOADS_DIR}")
 
     if args.open:
