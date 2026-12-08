@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0d12" />
   <title>yt-downloader</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <style>
     :root {
       --bg: #0b0d12;
@@ -67,14 +72,23 @@
     }
 
     .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #ff3b5c, #ff6b4a);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #0d111a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       display: grid;
       place-items: center;
-      box-shadow: 0 8px 20px var(--accent-glow);
+      box-shadow: 0 8px 22px var(--accent-glow);
+      overflow: hidden;
       flex-shrink: 0;
+    }
+
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .brand h1 {
@@ -1070,11 +1084,7 @@
     <header>
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
+          <img src="icon-192.png" alt="yt-downloader app icon" />
         </div>
         <div>
           <h1>yt-downloader</h1>

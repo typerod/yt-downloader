@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="icon-192.png" alt="yt-downloader app icon" width="72" height="72" />
+</p>
+
 # yt-downloader
 
 A lightweight, zero-dependency HTML web application for previewing and downloading YT videos and audio locally using `yt-dlp` and `ffmpeg`.

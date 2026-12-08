@@ -752,6 +752,16 @@ def list_downloaded_files() -> List[Dict[str, Any]]:
     return items
 
 
+STATIC_ASSETS: Dict[str, str] = {
+    "/icon.svg": "image/svg+xml",
+    "/favicon.ico": "image/x-icon",
+    "/apple-touch-icon.png": "image/png",
+    "/icon-192.png": "image/png",
+    "/icon-512.png": "image/png",
+    "/manifest.webmanifest": "application/manifest+json; charset=utf-8",
+}
+
+
 class AppHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -811,6 +821,21 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
+        if path in STATIC_ASSETS:
+            asset_path = BASE_DIR / path.lstrip("/")
+            if not asset_path.is_file():
+                self._send_json({"error": "Asset not found"}, HTTPStatus.NOT_FOUND)
+                return
+            data = asset_path.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self._send_cors_headers()
+            self.send_header("Content-Type", STATIC_ASSETS[path])
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "public, max-age=86400")
             self.end_headers()
             self.wfile.write(data)
             return
