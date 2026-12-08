@@ -26,6 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+APP_VERSION = "1.3.0"
+
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_HTML = BASE_DIR / "index.html"
 CONFIG_FILE = BASE_DIR / ".yt-downloader-config.json"
@@ -844,6 +846,7 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_json(
                 {
                     "ok": True,
+                    "version": APP_VERSION,
                     "yt_dlp": bool(find_binary("yt-dlp")),
                     "ffmpeg": bool(find_binary("ffmpeg")),
                     "downloads_dir": str(get_downloads_dir()),
@@ -1213,7 +1216,7 @@ def main() -> None:
     server = bind_server(args.host, preferred_port, allow_fallback=not explicit_port)
     actual_port = server.server_address[1]
     url = f"http://{args.host}:{actual_port}"
-    print(f"yt-downloader running at {url}")
+    print(f"yt-downloader v{APP_VERSION} running at {url}")
     print(f"Downloads folder: {get_downloads_dir()}")
 
     if args.open:

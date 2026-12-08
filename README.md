@@ -4,6 +4,8 @@
 
 # yt-downloader
 
+**Version:** `1.3.0` (shown in the app header badge, footer, server startup log, and `/api/health`)
+
 A lightweight, zero-dependency HTML web application for previewing and downloading YT videos and audio locally using `yt-dlp` and `ffmpeg`.
 
 **Live Web App (GitHub Pages):** https://typerod.github.io/yt-downloader/
