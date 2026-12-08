@@ -1,3 +1,6 @@
+# Local runtime config
+.yt-downloader-config.json
+
 # Downloaded media
 downloads/*
 !downloads/.gitkeep

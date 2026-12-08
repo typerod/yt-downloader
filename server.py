@@ -28,8 +28,18 @@ from typing import Any, Dict, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_HTML = BASE_DIR / "index.html"
-DOWNLOADS_DIR = BASE_DIR / "downloads"
-DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
+CONFIG_FILE = BASE_DIR / ".yt-downloader-config.json"
+DEFAULT_DOWNLOADS_DIR = BASE_DIR / "downloads"
+DEFAULT_DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
+DOWNLOADS_DIR = DEFAULT_DOWNLOADS_DIR
+
+MAX_CONCURRENT_DOWNLOADS = 2
+MAX_BATCH_URLS = 50
+
+CLIP_TIMESTAMP_RE = re.compile(r"^\d+(?::\d{1,2}){0,2}(?:\.\d{1,2})?$")
+
+CONFIG_LOCK = threading.Lock()
+DOWNLOAD_SEMAPHORE = threading.Semaphore(MAX_CONCURRENT_DOWNLOADS)
 
 ALLOWED_HOSTS = {
     "youtube.com",
@@ -97,10 +107,102 @@ def find_binary(name: str) -> Optional[str]:
     return shutil.which(name, path=env["PATH"])
 
 
+def _is_within_home(path: Path) -> bool:
+    home = Path.home().resolve()
+    resolved = path.resolve()
+    try:
+        resolved.relative_to(home)
+        return True
+    except ValueError:
+        return False
+
+
+def get_downloads_dir() -> Path:
+    """Return active downloads directory from config, falling back to DEFAULT_DOWNLOADS_DIR."""
+    with CONFIG_LOCK:
+        if CONFIG_FILE.is_file():
+            try:
+                raw_cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+                if isinstance(raw_cfg, dict):
+                    raw_dir = raw_cfg.get("downloads_dir", "")
+                    if isinstance(raw_dir, str) and raw_dir.strip():
+                        candidate = Path(raw_dir.strip()).expanduser().resolve()
+                        if _is_within_home(candidate):
+                            if not candidate.exists():
+                                candidate.mkdir(parents=True, exist_ok=True)
+                            if candidate.is_dir() and os.access(candidate, os.W_OK):
+                                return candidate
+            except Exception:
+                pass
+    DEFAULT_DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    return DEFAULT_DOWNLOADS_DIR.resolve()
+
+
+def set_downloads_dir(raw_path: str) -> Dict[str, Any]:
+    """Validate and persist a custom download folder (or empty string to reset to default)."""
+    if raw_path is None:
+        raw_path = ""
+    if not isinstance(raw_path, str):
+        raise ValueError("downloads_dir must be a string.")
+    cleaned = raw_path.strip()
+    default_resolved = DEFAULT_DOWNLOADS_DIR.resolve()
+
+    if not cleaned:
+        with CONFIG_LOCK:
+            if CONFIG_FILE.exists():
+                CONFIG_FILE.unlink()
+        default_resolved.mkdir(parents=True, exist_ok=True)
+        return {
+            "ok": True,
+            "downloads_dir": str(default_resolved),
+            "default_downloads_dir": str(default_resolved),
+            "is_custom": False,
+        }
+
+    candidate = Path(cleaned).expanduser().resolve()
+    home = Path.home().resolve()
+    if not _is_within_home(candidate):
+        raise ValueError(f"Download folder must be inside your home directory ({home}).")
+    if candidate.exists() and not candidate.is_dir():
+        raise ValueError("Selected path is a file, not a directory.")
+
+    try:
+        candidate.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise ValueError(f"Cannot create folder: {exc}")
+
+    if not os.access(candidate, os.W_OK):
+        raise ValueError("Selected folder is not writable.")
+
+    with CONFIG_LOCK:
+        if candidate == default_resolved:
+            if CONFIG_FILE.exists():
+                CONFIG_FILE.unlink()
+        else:
+            CONFIG_FILE.write_text(
+                json.dumps({"downloads_dir": str(candidate)}, indent=2) + "\n",
+                encoding="utf-8",
+            )
+
+    active = get_downloads_dir()
+    return {
+        "ok": True,
+        "downloads_dir": str(active),
+        "default_downloads_dir": str(default_resolved),
+        "is_custom": active.resolve() != default_resolved,
+    }
+
+
 def validate_youtube_url(url: str) -> str:
-    url = (url or "").strip()
+    if url is None:
+        url = ""
+    if not isinstance(url, str):
+        raise ValueError("Please enter a valid YT URL.")
+    url = url.strip()
     if not url:
         raise ValueError("Please enter a YT URL.")
+    if any(ch.isspace() or ord(ch) < 32 for ch in url):
+        raise ValueError("URL must not contain whitespace or control characters.")
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise ValueError("URL must start with http:// or https://.")
@@ -110,13 +212,87 @@ def validate_youtube_url(url: str) -> str:
     return url
 
 
+def is_playlist_url(url: str) -> bool:
+    """Return True if URL points to a YouTube playlist or includes a list= query param."""
+    parsed = urllib.parse.urlparse(url)
+    qs = urllib.parse.parse_qs(parsed.query)
+    if qs.get("list") and any(v.strip() for v in qs["list"]):
+        return True
+    path = (parsed.path or "").rstrip("/").lower()
+    if path == "/playlist" or path.endswith("/playlist"):
+        return True
+    return False
+
+
+def parse_timestamp_seconds(raw: str) -> Optional[float]:
+    """Parse empty, SS, MM:SS, HH:MM:SS (with optional .dd decimals) into seconds."""
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ValueError("Timestamp must be a string.")
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    if not CLIP_TIMESTAMP_RE.match(cleaned):
+        raise ValueError(
+            f"Invalid timestamp '{cleaned}'. Use SS, MM:SS, or HH:MM:SS (e.g. 0:30 or 1:23.5)."
+        )
+    parts = cleaned.split(":")
+    if len(parts) == 1:
+        return float(parts[0])
+    if len(parts) == 2:
+        minutes = int(parts[0])
+        seconds = float(parts[1])
+        if seconds >= 60.0:
+            raise ValueError(f"Invalid timestamp '{cleaned}': seconds must be < 60.")
+        return minutes * 60.0 + seconds
+    hours = int(parts[0])
+    minutes = int(parts[1])
+    seconds = float(parts[2])
+    if minutes >= 60 or seconds >= 60.0:
+        raise ValueError(f"Invalid timestamp '{cleaned}': minutes and seconds must be < 60.")
+    return hours * 3600.0 + minutes * 60.0 + seconds
+
+
+def validate_clip_range(start: str, end: str) -> tuple[str, str]:
+    """Validate optional clip start/end timestamps and ensure end > start when both given."""
+    start_clean = (start or "").strip() if isinstance(start, str) else ("" if start is None else None)
+    end_clean = (end or "").strip() if isinstance(end, str) else ("" if end is None else None)
+    if start_clean is None:
+        raise ValueError("clip_start must be a string.")
+    if end_clean is None:
+        raise ValueError("clip_end must be a string.")
+
+    start_sec = parse_timestamp_seconds(start_clean)
+    end_sec = parse_timestamp_seconds(end_clean)
+    if start_sec is not None and end_sec is not None:
+        if end_sec <= start_sec:
+            raise ValueError("Clip end time must be greater than start time.")
+    elif start_sec is None and end_sec is not None and end_sec <= 0.0:
+        raise ValueError("Clip end time must be greater than 0.")
+    return start_clean, end_clean
+
+
+def format_duration(seconds: Any) -> str:
+    """Format numeric seconds into M:SS or H:MM:SS."""
+    if not isinstance(seconds, (int, float)) or seconds <= 0:
+        return ""
+    total = int(seconds)
+    h, rem = divmod(total, 3600)
+    m, s = divmod(rem, 60)
+    if h > 0:
+        return f"{h}:{m:02d}:{s:02d}"
+    return f"{m}:{s:02d}"
+
+
 def safe_download_path(filename: str) -> Optional[Path]:
-    """Resolve filename strictly inside DOWNLOADS_DIR to prevent path traversal."""
+    """Resolve filename strictly inside active downloads dir to prevent path traversal."""
     if not filename or "/" in filename or "\\" in filename or filename in (".", ".."):
         return None
-    candidate = (DOWNLOADS_DIR / filename).resolve()
+    downloads_dir = get_downloads_dir().resolve()
+    candidate = (downloads_dir / filename).resolve()
     try:
-        candidate.relative_to(DOWNLOADS_DIR.resolve())
+        candidate.relative_to(downloads_dir)
     except ValueError:
         return None
     if not candidate.is_file():
@@ -130,7 +306,7 @@ class DownloadJob:
     url: str
     fmt: str
     title: str = ""
-    status: str = "starting"  # starting | downloading | processing | done | error | cancelled
+    status: str = "starting"  # queued | starting | downloading | processing | done | error | cancelled
     percent: float = 0.0
     speed: str = ""
     eta: str = ""
@@ -139,6 +315,8 @@ class DownloadJob:
     message: str = "Initializing download..."
     filename: str = ""
     error: str = ""
+    clip_start: str = ""
+    clip_end: str = ""
     created_at: float = field(default_factory=time.time)
     proc: Optional[subprocess.Popen] = None
     cancelled: bool = False
@@ -160,6 +338,8 @@ class DownloadJob:
             "message": self.message,
             "filename": self.filename,
             "error": self.error,
+            "clip_start": self.clip_start,
+            "clip_end": self.clip_end,
         }
 
     def update(self, **kwargs: Any) -> None:
@@ -188,8 +368,11 @@ def build_ytdlp_command(
     url: str,
     fmt: str,
     embed_subs: bool = False,
+    clip_start: str = "",
+    clip_end: str = "",
 ) -> List[str]:
-    output_template = str(DOWNLOADS_DIR / "%(title).120B [%(id)s].%(ext)s")
+    c_start, c_end = validate_clip_range(clip_start, clip_end)
+    output_template = str(get_downloads_dir() / "%(title).120B [%(id)s].%(ext)s")
     cmd = [
         yt_dlp_bin,
         "--newline",
@@ -239,11 +422,16 @@ def build_ytdlp_command(
     if embed_subs and fmt not in ("audio_mp3", "audio_m4a"):
         cmd.extend(["--write-subs", "--write-auto-subs", "--sub-langs", "en.*", "--embed-subs"])
 
+    if c_start or c_end:
+        section_start = c_start or "0"
+        section_end = c_end or "inf"
+        cmd.extend(["--download-sections", f"*{section_start}-{section_end}", "--force-keyframes-at-cuts"])
+
     cmd.extend(["--", url])
     return cmd
 
 
-def run_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
+def _execute_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
     yt_dlp_bin = find_binary("yt-dlp")
     ffmpeg_bin = find_binary("ffmpeg")
     if not yt_dlp_bin:
@@ -254,7 +442,20 @@ def run_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
         )
         return
 
-    cmd = build_ytdlp_command(yt_dlp_bin, ffmpeg_bin, job.url, job.fmt, embed_subs=embed_subs)
+    try:
+        cmd = build_ytdlp_command(
+            yt_dlp_bin,
+            ffmpeg_bin,
+            job.url,
+            job.fmt,
+            embed_subs=embed_subs,
+            clip_start=job.clip_start,
+            clip_end=job.clip_end,
+        )
+    except ValueError as exc:
+        job.update(status="error", error=str(exc), message="Invalid download parameters")
+        return
+
     env = build_env()
 
     try:
@@ -267,6 +468,11 @@ def run_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
             env=env,
         )
         job.update(proc=proc, status="downloading", message="Connecting to video source...")
+        if job.cancelled and proc.poll() is None:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
     except Exception as exc:
         job.update(status="error", error=str(exc), message="Failed to start yt-dlp")
         return
@@ -306,7 +512,13 @@ def run_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
                 final_filepath = line[len("FINAL_FILE:") :].strip()
                 continue
 
-            if line.startswith("[Merger]") or line.startswith("[ExtractAudio]") or line.startswith("[EmbedSubtitle]") or line.startswith("[Metadata]"):
+            if (
+                line.startswith("[Merger]")
+                or line.startswith("[ExtractAudio]")
+                or line.startswith("[EmbedSubtitle]")
+                or line.startswith("[Metadata]")
+                or line.startswith("[ffmpeg]")
+            ):
                 job.update(
                     status="processing",
                     percent=99.0,
@@ -351,7 +563,141 @@ def run_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
     )
 
 
-def fetch_video_info(url: str) -> Dict[str, Any]:
+def run_download_job(job: DownloadJob, embed_subs: bool = False) -> None:
+    """Acquire a bounded concurrency slot, skip if cancelled while queued, and execute."""
+    acquired = False
+    while not acquired:
+        if job.cancelled:
+            job.update(status="cancelled", message="Download cancelled")
+            return
+        acquired = DOWNLOAD_SEMAPHORE.acquire(timeout=0.1)
+
+    try:
+        if job.cancelled:
+            job.update(status="cancelled", message="Download cancelled")
+            return
+        job.update(status="starting", message="Initializing download...")
+        _execute_download_job(job, embed_subs=embed_subs)
+    finally:
+        DOWNLOAD_SEMAPHORE.release()
+
+
+def _format_single_video_info(data: Dict[str, Any], url: str) -> Dict[str, Any]:
+    heights = set()
+    for f in data.get("formats") or []:
+        h = f.get("height")
+        vcodec = f.get("vcodec")
+        if isinstance(h, int) and h >= 240 and vcodec and vcodec != "none":
+            heights.add(h)
+
+    standard_heights = [2160, 1440, 1080, 720, 480, 360]
+    available_heights = [h for h in standard_heights if any(avail >= h for avail in heights)]
+    if not available_heights:
+        available_heights = [1080, 720, 480, 360]
+
+    duration = data.get("duration") or 0
+    return {
+        "is_playlist": False,
+        "has_playlist": is_playlist_url(url),
+        "id": data.get("id", ""),
+        "title": data.get("title", "Untitled Video"),
+        "uploader": data.get("uploader") or data.get("channel") or "Unknown Channel",
+        "duration": duration,
+        "duration_string": data.get("duration_string") or format_duration(duration),
+        "view_count": data.get("view_count") or 0,
+        "upload_date": data.get("upload_date") or "",
+        "thumbnail": data.get("thumbnail") or "",
+        "webpage_url": data.get("webpage_url") or url,
+        "available_heights": available_heights,
+    }
+
+
+def fetch_playlist_info(url: str) -> Dict[str, Any]:
+    yt_dlp_bin = find_binary("yt-dlp")
+    if not yt_dlp_bin:
+        raise RuntimeError("yt-dlp is not installed or not found on PATH.")
+
+    cmd = [
+        yt_dlp_bin,
+        "--flat-playlist",
+        "--dump-single-json",
+        "--no-warnings",
+        "--playlist-end",
+        str(MAX_BATCH_URLS),
+        "--",
+        url,
+    ]
+    res = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        timeout=45,
+        env=build_env(),
+    )
+    if res.returncode != 0:
+        err = (res.stderr or res.stdout or "Failed to fetch playlist info").strip()
+        err_lines = [l for l in err.splitlines() if l.strip()]
+        raise RuntimeError(err_lines[-1] if err_lines else "Could not fetch playlist info.")
+
+    data = json.loads(res.stdout)
+    if data.get("_type") != "playlist" and "entries" not in data:
+        return _format_single_video_info(data, url)
+
+    playlist_uploader = data.get("uploader") or data.get("channel") or "Unknown Channel"
+    entries: List[Dict[str, Any]] = []
+    for raw_entry in (data.get("entries") or [])[:MAX_BATCH_URLS]:
+        if not isinstance(raw_entry, dict):
+            continue
+        entry_id = str(raw_entry.get("id") or "").strip()
+        raw_url = str(raw_entry.get("webpage_url") or raw_entry.get("url") or "").strip()
+        if raw_url.startswith(("http://", "https://")):
+            entry_url = raw_url
+        elif entry_id:
+            entry_url = f"https://www.youtube.com/watch?v={entry_id}"
+        elif raw_url:
+            entry_url = f"https://www.youtube.com/watch?v={raw_url}"
+        else:
+            continue
+
+        thumb = raw_entry.get("thumbnail") or ""
+        if not thumb:
+            thumbs = raw_entry.get("thumbnails") or []
+            if isinstance(thumbs, list):
+                for t in reversed(thumbs):
+                    if isinstance(t, dict) and t.get("url"):
+                        thumb = str(t["url"])
+                        break
+        if not thumb and entry_id:
+            thumb = f"https://i.ytimg.com/vi/{entry_id}/hqdefault.jpg"
+
+        duration = raw_entry.get("duration") or 0
+        duration_string = raw_entry.get("duration_string") or format_duration(duration)
+        entries.append(
+            {
+                "id": entry_id,
+                "title": raw_entry.get("title") or "Untitled Video",
+                "url": entry_url,
+                "duration": duration,
+                "duration_string": duration_string,
+                "uploader": raw_entry.get("uploader") or raw_entry.get("channel") or playlist_uploader,
+                "thumbnail": thumb,
+            }
+        )
+
+    return {
+        "is_playlist": True,
+        "id": data.get("id") or "",
+        "title": data.get("title") or "Untitled Playlist",
+        "uploader": playlist_uploader,
+        "count": len(entries),
+        "entries": entries,
+    }
+
+
+def fetch_video_info(url: str, allow_playlist: bool = False) -> Dict[str, Any]:
+    if allow_playlist and is_playlist_url(url):
+        return fetch_playlist_info(url)
+
     yt_dlp_bin = find_binary("yt-dlp")
     if not yt_dlp_bin:
         raise RuntimeError("yt-dlp is not installed or not found on PATH.")
@@ -378,37 +724,15 @@ def fetch_video_info(url: str) -> Dict[str, Any]:
         raise RuntimeError(err_lines[-1] if err_lines else "Could not fetch video info.")
 
     data = json.loads(res.stdout)
-    heights = set()
-    for f in data.get("formats") or []:
-        h = f.get("height")
-        vcodec = f.get("vcodec")
-        if isinstance(h, int) and h >= 240 and vcodec and vcodec != "none":
-            heights.add(h)
-
-    standard_heights = [2160, 1440, 1080, 720, 480, 360]
-    available_heights = [h for h in standard_heights if any(avail >= h for avail in heights)]
-    if not available_heights:
-        available_heights = [1080, 720, 480, 360]
-
-    return {
-        "id": data.get("id", ""),
-        "title": data.get("title", "Untitled Video"),
-        "uploader": data.get("uploader") or data.get("channel") or "Unknown Channel",
-        "duration": data.get("duration") or 0,
-        "duration_string": data.get("duration_string") or "",
-        "view_count": data.get("view_count") or 0,
-        "upload_date": data.get("upload_date") or "",
-        "thumbnail": data.get("thumbnail") or "",
-        "webpage_url": data.get("webpage_url") or url,
-        "available_heights": available_heights,
-    }
+    return _format_single_video_info(data, url)
 
 
 def list_downloaded_files() -> List[Dict[str, Any]]:
     items: List[Dict[str, Any]] = []
-    if not DOWNLOADS_DIR.exists():
+    downloads_dir = get_downloads_dir()
+    if not downloads_dir.exists():
         return items
-    for entry in DOWNLOADS_DIR.iterdir():
+    for entry in downloads_dir.iterdir():
         if not entry.is_file():
             continue
         if entry.name.startswith("."):
@@ -463,10 +787,15 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def _read_json_body(self) -> Dict[str, Any]:
         length = int(self.headers.get("Content-Length") or "0")
-        if length <= 0 or length > 1024 * 64:
+        if length <= 0:
             return {}
+        if length > 1024 * 256:
+            raise ValueError("Request body is too large.")
         raw = self.rfile.read(length)
-        return json.loads(raw.decode("utf-8"))
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("JSON body must be an object.")
+        return data
 
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
@@ -492,7 +821,19 @@ class AppHandler(BaseHTTPRequestHandler):
                     "ok": True,
                     "yt_dlp": bool(find_binary("yt-dlp")),
                     "ffmpeg": bool(find_binary("ffmpeg")),
-                    "downloads_dir": str(DOWNLOADS_DIR),
+                    "downloads_dir": str(get_downloads_dir()),
+                }
+            )
+            return
+
+        if path == "/api/config":
+            active = get_downloads_dir()
+            default_resolved = DEFAULT_DOWNLOADS_DIR.resolve()
+            self._send_json(
+                {
+                    "downloads_dir": str(active),
+                    "default_downloads_dir": str(default_resolved),
+                    "is_custom": active.resolve() != default_resolved,
                 }
             )
             return
@@ -532,7 +873,8 @@ class AppHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body()
                 url = validate_youtube_url(body.get("url", ""))
-                info = fetch_video_info(url)
+                allow_playlist = bool(body.get("allow_playlist", False))
+                info = fetch_video_info(url, allow_playlist=allow_playlist)
                 self._send_json(info)
             except ValueError as exc:
                 self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
@@ -545,6 +887,24 @@ class AppHandler(BaseHTTPRequestHandler):
                 self._send_json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
             return
 
+        if path == "/api/config":
+            try:
+                body = self._read_json_body()
+                if "downloads_dir" not in body:
+                    raise ValueError("Missing 'downloads_dir' field.")
+                raw_dir = body.get("downloads_dir")
+                if raw_dir is None:
+                    raw_dir = ""
+                if not isinstance(raw_dir, str):
+                    raise ValueError("'downloads_dir' must be a string.")
+                result = set_downloads_dir(raw_dir)
+                self._send_json(result)
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+            except Exception:
+                self._send_json({"error": "Invalid JSON body"}, HTTPStatus.BAD_REQUEST)
+            return
+
         if path == "/api/download":
             try:
                 body = self._read_json_body()
@@ -554,6 +914,10 @@ class AppHandler(BaseHTTPRequestHandler):
                     raise ValueError(f"Unsupported format: {fmt}")
                 embed_subs = bool(body.get("subtitles", False))
                 title = str(body.get("title") or "")[:200]
+                clip_start, clip_end = validate_clip_range(
+                    body.get("clip_start", ""),
+                    body.get("clip_end", ""),
+                )
             except ValueError as exc:
                 self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
@@ -562,14 +926,102 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
 
             job_id = uuid.uuid4().hex[:12]
-            job = DownloadJob(job_id=job_id, url=url, fmt=fmt, title=title)
+            job = DownloadJob(
+                job_id=job_id,
+                url=url,
+                fmt=fmt,
+                title=title,
+                status="queued",
+                message="Queued...",
+                clip_start=clip_start,
+                clip_end=clip_end,
+            )
             with JOBS_LOCK:
                 JOBS[job_id] = job
+            snapshot = job.to_dict()
 
             t = threading.Thread(target=run_download_job, args=(job, embed_subs), daemon=True)
             t.start()
 
-            self._send_json(job.to_dict(), HTTPStatus.ACCEPTED)
+            self._send_json(snapshot, HTTPStatus.ACCEPTED)
+            return
+
+        if path == "/api/download-batch":
+            try:
+                body = self._read_json_body()
+                fmt = str(body.get("format") or "best_mp4")
+                if fmt not in VALID_FORMATS:
+                    raise ValueError(f"Unsupported format: {fmt}")
+                embed_subs = bool(body.get("subtitles", False))
+                clip_start, clip_end = validate_clip_range(
+                    body.get("clip_start", ""),
+                    body.get("clip_end", ""),
+                )
+
+                raw_items = body.get("items")
+                raw_urls = body.get("urls")
+                validated_entries: List[tuple[str, str]] = []
+
+                if raw_items is not None:
+                    if not isinstance(raw_items, list):
+                        raise ValueError("'items' must be a list.")
+                    for item in raw_items:
+                        if isinstance(item, dict):
+                            u = validate_youtube_url(item.get("url", ""))
+                            t_title = str(item.get("title") or "")[:200]
+                            validated_entries.append((u, t_title))
+                        elif isinstance(item, str):
+                            u = validate_youtube_url(item)
+                            validated_entries.append((u, ""))
+                        else:
+                            raise ValueError("Each item must be an object with a 'url' field.")
+
+                if raw_urls is not None:
+                    if not isinstance(raw_urls, list):
+                        raise ValueError("'urls' must be a list.")
+                    for raw_u in raw_urls:
+                        if not isinstance(raw_u, str):
+                            raise ValueError("Each URL in 'urls' must be a string.")
+                        if not raw_u.strip():
+                            continue
+                        u = validate_youtube_url(raw_u)
+                        validated_entries.append((u, ""))
+
+                if not validated_entries:
+                    raise ValueError("Please provide at least one YT URL.")
+                if len(validated_entries) > MAX_BATCH_URLS:
+                    raise ValueError(f"Batch limit is {MAX_BATCH_URLS} URLs per request.")
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            except Exception:
+                self._send_json({"error": "Invalid JSON body"}, HTTPStatus.BAD_REQUEST)
+                return
+
+            jobs: List[DownloadJob] = []
+            snapshots: List[Dict[str, Any]] = []
+            for item_url, item_title in validated_entries:
+                job_id = uuid.uuid4().hex[:12]
+                job = DownloadJob(
+                    job_id=job_id,
+                    url=item_url,
+                    fmt=fmt,
+                    title=item_title,
+                    status="queued",
+                    message="Queued...",
+                    clip_start=clip_start,
+                    clip_end=clip_end,
+                )
+                with JOBS_LOCK:
+                    JOBS[job_id] = job
+                jobs.append(job)
+                snapshots.append(job.to_dict())
+
+            for job in jobs:
+                t = threading.Thread(target=run_download_job, args=(job, embed_subs), daemon=True)
+                t.start()
+
+            self._send_json({"jobs": snapshots}, HTTPStatus.ACCEPTED)
             return
 
         if path.startswith("/api/cancel/"):
@@ -737,7 +1189,7 @@ def main() -> None:
     actual_port = server.server_address[1]
     url = f"http://{args.host}:{actual_port}"
     print(f"yt-downloader running at {url}")
-    print(f"Downloads folder: {DOWNLOADS_DIR}")
+    print(f"Downloads folder: {get_downloads_dir()}")
 
     if args.open:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

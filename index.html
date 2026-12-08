@@ -463,10 +463,12 @@
       color: var(--text-muted);
       flex-shrink: 0;
     }
+    .job-badge.queued { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
     .job-badge.downloading { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
     .job-badge.processing { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
     .job-badge.done { background: rgba(34, 197, 94, 0.18); color: #86efac; }
     .job-badge.error { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .job-badge.cancelled { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
 
     .progress-track {
       height: 8px;
@@ -483,6 +485,7 @@
       background: linear-gradient(90deg, #ff3b5c, #ff7b54);
       transition: width 0.25s ease;
     }
+    .progress-fill.queued { background: #a855f7; }
     .progress-fill.done { background: var(--ok); }
     .progress-fill.error { background: var(--err); }
 
@@ -711,6 +714,355 @@
       background: #090b10;
       border: 1px solid var(--border);
     }
+
+    /* Header Actions & Mode Switcher */
+    .section-header {
+      flex-wrap: wrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .mode-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+      white-space: nowrap;
+    }
+    .mode-tab:hover { color: var(--text); }
+    .mode-tab.active {
+      background: rgba(255, 59, 92, 0.16);
+      border-color: rgba(255, 59, 92, 0.55);
+      color: #fff;
+    }
+
+    /* Clip Trim Row */
+    .clip-trim-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .clip-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .clip-input {
+      width: 92px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .clip-input::placeholder { color: var(--text-dim); }
+    .clip-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .clip-hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* Playlist Notice (on single video URLs that also contain list=) */
+    .playlist-notice {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      font-size: 0.82rem;
+      color: #bfdbfe;
+    }
+    .playlist-notice.show { display: flex; }
+
+    /* Playlist Panel */
+    .playlist-panel {
+      display: none;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .playlist-panel.show { display: block; }
+
+    .playlist-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .playlist-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .playlist-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .count-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 59, 92, 0.16);
+      border: 1px solid rgba(255, 59, 92, 0.35);
+      color: #fda4af;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .playlist-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .playlist-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .playlist-list {
+      max-height: 310px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+      margin-bottom: 16px;
+    }
+    .playlist-list::-webkit-scrollbar { width: 6px; }
+    .playlist-list::-webkit-scrollbar-track { background: transparent; }
+    .playlist-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    .playlist-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+      user-select: none;
+    }
+    .playlist-item:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+    .playlist-item input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .playlist-thumb {
+      width: 76px;
+      height: 43px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #000;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .playlist-item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .playlist-item-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .playlist-item-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .playlist-item-dur {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+    }
+
+    /* Batch URLs Mode */
+    .batch-area {
+      display: none;
+    }
+    .batch-area.show { display: block; }
+
+    .batch-textarea {
+      width: 100%;
+      min-height: 124px;
+      resize: vertical;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      display: block;
+    }
+    .batch-textarea::placeholder { color: var(--text-dim); }
+    .batch-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .batch-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 8px 0 16px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .batch-meta-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Folder Settings Bar */
+    .folder-bar {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+    }
+    .folder-bar.show { display: block; }
+
+    .folder-bar-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .folder-input {
+      flex: 1 1 260px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #0d1119;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .folder-input::placeholder { color: var(--text-dim); }
+    .folder-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-glow);
+    }
+
+    .folder-feedback {
+      display: none;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .folder-feedback.show { display: block; }
+    .folder-feedback.ok { color: #86efac; }
+    .folder-feedback.err { color: #fca5a5; }
+
+    .folder-hint {
+      margin-top: 6px;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+    }
+
+    .job-clip-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -758,38 +1110,102 @@
     <section class="card">
       <div class="section-header">
         <div>
-          <div class="section-title">Paste a YT Video URL</div>
-          <div class="section-sub">Fetch video details, pick your format or resolution, and download locally.</div>
+          <div class="section-title" id="inputCardTitle">Paste a YT Video or Playlist URL</div>
+          <div class="section-sub" id="inputCardSub">Fetch video or playlist details, pick your format or trim clip, and download locally.</div>
+        </div>
+        <div class="mode-tabs" role="tablist" aria-label="Download input mode">
+          <button type="button" class="mode-tab active" id="modeSingleBtn" data-mode="single" role="tab" aria-selected="true">Single / Playlist URL</button>
+          <button type="button" class="mode-tab" id="modeBatchBtn" data-mode="batch" role="tab" aria-selected="false">Batch URLs</button>
         </div>
       </div>
 
-      <form class="url-form" id="fetchForm">
-        <div class="input-wrap">
-          <input
-            type="url"
-            id="urlInput"
-            class="url-input"
-            placeholder="https://www.youtube.com/watch?v=..."
-            autocomplete="off"
-            required
-          />
-          <div class="input-actions">
-            <button type="button" class="btn-mini" id="pasteBtn" title="Paste from clipboard">Paste</button>
-            <button type="button" class="btn-mini" id="clearBtn" title="Clear input">Clear</button>
+      <!-- Single / Playlist Mode -->
+      <div id="singleModeArea">
+        <form class="url-form" id="fetchForm">
+          <div class="input-wrap">
+            <input
+              type="url"
+              id="urlInput"
+              class="url-input"
+              placeholder="https://www.youtube.com/watch?v=... or playlist URL"
+              autocomplete="off"
+              required
+            />
+            <div class="input-actions">
+              <button type="button" class="btn-mini" id="pasteBtn" title="Paste from clipboard">Paste</button>
+              <button type="button" class="btn-mini" id="clearBtn" title="Clear input">Clear</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-secondary" id="fetchBtn">
+            Fetch Info
+          </button>
+          <button type="button" class="btn btn-primary" id="quickDownloadBtn">
+            Quick MP4
+          </button>
+        </form>
+      </div>
+
+      <!-- Batch URLs Mode -->
+      <div class="batch-area" id="batchModeArea">
+        <textarea
+          id="batchUrlsInput"
+          class="batch-textarea"
+          placeholder="Paste one YT URL per line, up to 50&#10;https://www.youtube.com/watch?v=...&#10;https://youtu.be/..."
+          spellcheck="false"
+          aria-label="Batch YT URLs"
+        ></textarea>
+        <div class="batch-meta-bar">
+          <span id="batchUrlCount">0 URLs &middot; up to 50 per batch</span>
+          <div class="batch-meta-actions">
+            <button type="button" class="btn-mini" id="batchPasteBtn" title="Paste URLs from clipboard">Paste</button>
+            <button type="button" class="btn-mini" id="batchClearBtn" title="Clear URLs">Clear</button>
           </div>
         </div>
-        <button type="submit" class="btn btn-secondary" id="fetchBtn">
-          Fetch Info
-        </button>
-        <button type="button" class="btn btn-primary" id="quickDownloadBtn">
-          Quick MP4
-        </button>
-      </form>
+
+        <div class="format-label">Format &amp; Quality</div>
+        <div class="format-grid" id="batchFormatGrid"></div>
+
+        <div class="clip-trim-row">
+          <label class="clip-field">
+            <span>Start</span>
+            <input type="text" id="batchClipStart" class="clip-input" placeholder="0:00" autocomplete="off" />
+          </label>
+          <label class="clip-field">
+            <span>End</span>
+            <input type="text" id="batchClipEnd" class="clip-input" placeholder="1:30" autocomplete="off" />
+          </label>
+          <span class="clip-hint">Optional clip trim (SS, MM:SS, or HH:MM:SS)</span>
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox-label" id="batchSubsLabel">
+            <input type="checkbox" id="batchSubsCheckbox" />
+            Embed English subtitles (when available)
+          </label>
+
+          <button type="button" class="btn btn-primary" id="batchDownloadBtn">
+            Queue All Downloads
+          </button>
+        </div>
+
+        <div class="cli-box" id="batchCliBox">
+          <div class="cli-head">
+            <span>Browser Mode &middot; Run these commands in your terminal (requires <b>yt-dlp</b> &amp; <b>ffmpeg</b>)</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyBatchCliBtn">Copy Script</button>
+          </div>
+          <code class="cli-code" id="batchCliCode"></code>
+        </div>
+      </div>
 
       <div class="inline-error" id="errorBox"></div>
 
       <!-- Video Preview Panel -->
       <div class="preview-panel" id="previewPanel">
+        <div class="playlist-notice" id="playlistNotice">
+          <span>This link is part of a playlist. Want to download multiple videos from it?</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="loadFullPlaylistBtn">Load Full Playlist</button>
+        </div>
+
         <div class="preview-grid">
           <div class="thumb-box">
             <img id="previewThumb" src="" alt="Video thumbnail" />
@@ -806,6 +1222,18 @@
 
             <div class="format-label">Format &amp; Quality</div>
             <div class="format-grid" id="formatGrid"></div>
+
+            <div class="clip-trim-row">
+              <label class="clip-field">
+                <span>Start</span>
+                <input type="text" id="clipStartInput" class="clip-input" placeholder="0:00" autocomplete="off" />
+              </label>
+              <label class="clip-field">
+                <span>End</span>
+                <input type="text" id="clipEndInput" class="clip-input" placeholder="1:30" autocomplete="off" />
+              </label>
+              <span class="clip-hint">Optional clip trim</span>
+            </div>
 
             <div class="options-row">
               <label class="checkbox-label" id="subsLabel">
@@ -826,6 +1254,60 @@
               <code class="cli-code" id="cliCode"></code>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Playlist Preview Panel -->
+      <div class="playlist-panel" id="playlistPanel">
+        <div class="playlist-head">
+          <div>
+            <div class="playlist-title-row">
+              <div class="playlist-title" id="playlistTitle">Playlist</div>
+              <span class="count-pill" id="playlistCountBadge">0 videos</span>
+            </div>
+            <div class="playlist-meta" id="playlistMeta"></div>
+          </div>
+          <div class="playlist-controls">
+            <button type="button" class="btn btn-secondary btn-sm" id="playlistSingleBtn" style="display: none;">Single Video Only</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="selectAllPlaylistBtn">Select All</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="deselectAllPlaylistBtn">Deselect All</button>
+          </div>
+        </div>
+
+        <div class="playlist-list" id="playlistEntriesList"></div>
+
+        <div class="format-label">Format &amp; Quality</div>
+        <div class="format-grid" id="playlistFormatGrid"></div>
+
+        <div class="clip-trim-row">
+          <label class="clip-field">
+            <span>Start</span>
+            <input type="text" id="playlistClipStart" class="clip-input" placeholder="0:00" autocomplete="off" />
+          </label>
+          <label class="clip-field">
+            <span>End</span>
+            <input type="text" id="playlistClipEnd" class="clip-input" placeholder="1:30" autocomplete="off" />
+          </label>
+          <span class="clip-hint">Optional clip trim</span>
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox-label" id="playlistSubsLabel">
+            <input type="checkbox" id="playlistSubsCheckbox" />
+            Embed English subtitles (when available)
+          </label>
+
+          <button type="button" class="btn btn-primary" id="playlistDownloadBtn">
+            Download Selected (0)
+          </button>
+        </div>
+
+        <div class="cli-box" id="playlistCliBox">
+          <div class="cli-head">
+            <span>Browser Mode &middot; Run this script in your terminal (requires <b>yt-dlp</b> &amp; <b>ffmpeg</b>)</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyPlaylistCliBtn">Copy Script</button>
+          </div>
+          <code class="cli-code" id="playlistCliCode"></code>
         </div>
       </div>
     </section>
@@ -849,8 +1331,29 @@
           <div class="section-title">Downloaded Library</div>
           <div class="section-sub" id="downloadsPathLabel">Saved locally on your machine</div>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" id="refreshFilesBtn">Refresh</button>
+        <div class="header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="changeFolderBtn">Change Folder</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="refreshFilesBtn">Refresh</button>
+        </div>
       </div>
+
+      <div class="folder-bar" id="folderSettingsBar">
+        <div class="folder-bar-row">
+          <input
+            type="text"
+            id="folderPathInput"
+            class="folder-input"
+            placeholder="~/Downloads/yt-downloader"
+            aria-label="Custom download folder path"
+            autocomplete="off"
+          />
+          <button type="button" class="btn btn-primary btn-sm" id="saveFolderBtn">Save Folder</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="resetFolderBtn">Reset Default</button>
+        </div>
+        <div class="folder-feedback" id="folderFeedback"></div>
+        <div class="folder-hint" id="folderDefaultHint">Choose any writable folder inside your home directory (supports ~).</div>
+      </div>
+
       <div class="files-list" id="filesList">
         <div class="empty-state">No downloads yet. Paste a YT link above to get started.</div>
       </div>
@@ -877,6 +1380,8 @@
     const IS_LOCAL_HOST =
       window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
     const DEFAULT_API_BASE = IS_LOCAL_HOST ? "" : "http://127.0.0.1:8787";
+    const ALL_STANDARD_HEIGHTS = [2160, 1440, 1080, 720, 480, 360];
+    const CLIP_TS_RE = /^\d+(?::\d{1,2}){0,2}(?:\.\d{1,2})?$/;
 
     function loadSavedApiBase() {
       try {
@@ -899,6 +1404,14 @@
       backendUrlInput: document.getElementById("backendUrlInput"),
       connectBackendBtn: document.getElementById("connectBackendBtn"),
       resetBackendBtn: document.getElementById("resetBackendBtn"),
+
+      inputCardTitle: document.getElementById("inputCardTitle"),
+      inputCardSub: document.getElementById("inputCardSub"),
+      modeSingleBtn: document.getElementById("modeSingleBtn"),
+      modeBatchBtn: document.getElementById("modeBatchBtn"),
+      singleModeArea: document.getElementById("singleModeArea"),
+      batchModeArea: document.getElementById("batchModeArea"),
+
       fetchForm: document.getElementById("fetchForm"),
       urlInput: document.getElementById("urlInput"),
       pasteBtn: document.getElementById("pasteBtn"),
@@ -906,7 +1419,10 @@
       fetchBtn: document.getElementById("fetchBtn"),
       quickDownloadBtn: document.getElementById("quickDownloadBtn"),
       errorBox: document.getElementById("errorBox"),
+
       previewPanel: document.getElementById("previewPanel"),
+      playlistNotice: document.getElementById("playlistNotice"),
+      loadFullPlaylistBtn: document.getElementById("loadFullPlaylistBtn"),
       previewThumb: document.getElementById("previewThumb"),
       previewDuration: document.getElementById("previewDuration"),
       previewTitle: document.getElementById("previewTitle"),
@@ -914,18 +1430,62 @@
       previewViews: document.getElementById("previewViews"),
       previewDate: document.getElementById("previewDate"),
       formatGrid: document.getElementById("formatGrid"),
+      clipStartInput: document.getElementById("clipStartInput"),
+      clipEndInput: document.getElementById("clipEndInput"),
       subsCheckbox: document.getElementById("subsCheckbox"),
       subsLabel: document.getElementById("subsLabel"),
       startDownloadBtn: document.getElementById("startDownloadBtn"),
       cliBox: document.getElementById("cliBox"),
       cliCode: document.getElementById("cliCode"),
       copyCliBtn: document.getElementById("copyCliBtn"),
+
+      playlistPanel: document.getElementById("playlistPanel"),
+      playlistTitle: document.getElementById("playlistTitle"),
+      playlistCountBadge: document.getElementById("playlistCountBadge"),
+      playlistMeta: document.getElementById("playlistMeta"),
+      playlistSingleBtn: document.getElementById("playlistSingleBtn"),
+      selectAllPlaylistBtn: document.getElementById("selectAllPlaylistBtn"),
+      deselectAllPlaylistBtn: document.getElementById("deselectAllPlaylistBtn"),
+      playlistEntriesList: document.getElementById("playlistEntriesList"),
+      playlistFormatGrid: document.getElementById("playlistFormatGrid"),
+      playlistClipStart: document.getElementById("playlistClipStart"),
+      playlistClipEnd: document.getElementById("playlistClipEnd"),
+      playlistSubsCheckbox: document.getElementById("playlistSubsCheckbox"),
+      playlistSubsLabel: document.getElementById("playlistSubsLabel"),
+      playlistDownloadBtn: document.getElementById("playlistDownloadBtn"),
+      playlistCliBox: document.getElementById("playlistCliBox"),
+      playlistCliCode: document.getElementById("playlistCliCode"),
+      copyPlaylistCliBtn: document.getElementById("copyPlaylistCliBtn"),
+
+      batchUrlsInput: document.getElementById("batchUrlsInput"),
+      batchUrlCount: document.getElementById("batchUrlCount"),
+      batchPasteBtn: document.getElementById("batchPasteBtn"),
+      batchClearBtn: document.getElementById("batchClearBtn"),
+      batchFormatGrid: document.getElementById("batchFormatGrid"),
+      batchClipStart: document.getElementById("batchClipStart"),
+      batchClipEnd: document.getElementById("batchClipEnd"),
+      batchSubsCheckbox: document.getElementById("batchSubsCheckbox"),
+      batchSubsLabel: document.getElementById("batchSubsLabel"),
+      batchDownloadBtn: document.getElementById("batchDownloadBtn"),
+      batchCliBox: document.getElementById("batchCliBox"),
+      batchCliCode: document.getElementById("batchCliCode"),
+      copyBatchCliBtn: document.getElementById("copyBatchCliBtn"),
+
       jobsCard: document.getElementById("jobsCard"),
       jobsList: document.getElementById("jobsList"),
       clearFinishedBtn: document.getElementById("clearFinishedBtn"),
+
       filesList: document.getElementById("filesList"),
+      changeFolderBtn: document.getElementById("changeFolderBtn"),
       refreshFilesBtn: document.getElementById("refreshFilesBtn"),
       downloadsPathLabel: document.getElementById("downloadsPathLabel"),
+      folderSettingsBar: document.getElementById("folderSettingsBar"),
+      folderPathInput: document.getElementById("folderPathInput"),
+      saveFolderBtn: document.getElementById("saveFolderBtn"),
+      resetFolderBtn: document.getElementById("resetFolderBtn"),
+      folderFeedback: document.getElementById("folderFeedback"),
+      folderDefaultHint: document.getElementById("folderDefaultHint"),
+
       playerModal: document.getElementById("playerModal"),
       modalTitle: document.getElementById("modalTitle"),
       modalBody: document.getElementById("modalBody"),
@@ -934,25 +1494,32 @@
 
     els.backendUrlInput.value = apiBase || window.location.origin;
 
+    let inputMode = "single"; // "single" | "batch"
     let currentVideoInfo = null;
+    let currentPlaylistInfo = null;
+    let selectedPlaylistIndices = new Set();
     let selectedFormat = "best_mp4";
+    let playlistFormat = "best_mp4";
+    let batchFormat = "best_mp4";
+    let currentConfig = null;
     const activeJobs = new Map();
+
+    const ALLOWED_YT_HOSTS = [
+      "youtube.com",
+      "www.youtube.com",
+      "m.youtube.com",
+      "music.youtube.com",
+      "youtu.be",
+      "www.youtu.be",
+      "youtube-nocookie.com",
+      "www.youtube-nocookie.com",
+    ];
 
     function extractYouTubeId(rawUrl) {
       try {
         const u = new URL(rawUrl.trim());
         const host = u.hostname.toLowerCase();
-        const allowed = [
-          "youtube.com",
-          "www.youtube.com",
-          "m.youtube.com",
-          "music.youtube.com",
-          "youtu.be",
-          "www.youtu.be",
-          "youtube-nocookie.com",
-          "www.youtube-nocookie.com",
-        ];
-        if (!allowed.includes(host)) return null;
+        if (!ALLOWED_YT_HOSTS.includes(host)) return null;
         if (host.includes("youtu.be")) {
           const id = u.pathname.split("/").filter(Boolean)[0];
           return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
@@ -966,12 +1533,68 @@
       }
     }
 
+    function parseYouTubeUrlInfo(rawUrl) {
+      try {
+        const trimmed = (rawUrl || "").trim();
+        const u = new URL(trimmed);
+        const host = u.hostname.toLowerCase();
+        if (!ALLOWED_YT_HOSTS.includes(host)) return null;
+        const videoId = extractYouTubeId(trimmed);
+        const listId = u.searchParams.get("list") || "";
+        const isPlaylistPath = u.pathname.startsWith("/playlist");
+        const hasPlaylist = Boolean(listId || isPlaylistPath);
+        const isPurePlaylist = Boolean(hasPlaylist && !videoId);
+        return { url: trimmed, videoId, listId, hasPlaylist, isPurePlaylist };
+      } catch {
+        return null;
+      }
+    }
+
+    function parseTimestampSeconds(raw) {
+      const s = (raw || "").trim();
+      if (!s) return null;
+      if (!CLIP_TS_RE.test(s)) return NaN;
+      const parts = s.split(":");
+      if (parts.length === 1) return parseFloat(parts[0]);
+      if (parts.length === 2) {
+        const mins = parseInt(parts[0], 10);
+        const secs = parseFloat(parts[1]);
+        if (secs >= 60) return NaN;
+        return mins * 60 + secs;
+      }
+      if (parts.length === 3) {
+        const hrs = parseInt(parts[0], 10);
+        const mins = parseInt(parts[1], 10);
+        const secs = parseFloat(parts[2]);
+        if (mins >= 60 || secs >= 60) return NaN;
+        return hrs * 3600 + mins * 60 + secs;
+      }
+      return NaN;
+    }
+
+    function validateClipRange(startRaw, endRaw) {
+      const clipStart = (startRaw || "").trim();
+      const clipEnd = (endRaw || "").trim();
+      const startSec = parseTimestampSeconds(clipStart);
+      if (Number.isNaN(startSec)) {
+        throw new Error("Invalid clip start timestamp. Use SS, MM:SS, or HH:MM:SS.");
+      }
+      const endSec = parseTimestampSeconds(clipEnd);
+      if (Number.isNaN(endSec)) {
+        throw new Error("Invalid clip end timestamp. Use SS, MM:SS, or HH:MM:SS.");
+      }
+      if (startSec !== null && endSec !== null && endSec <= startSec) {
+        throw new Error("Clip end time must be greater than start time.");
+      }
+      return { clip_start: clipStart, clip_end: clipEnd };
+    }
+
     function shellQuote(str) {
       return "'" + String(str).replace(/'/g, "'\\''") + "'";
     }
 
-    function buildYtDlpCliCommand(url, fmt, subs) {
-      const parts = ["yt-dlp", "--no-playlist", "--add-metadata"];
+    function buildYtDlpCliCommand(url, fmt, subs, clipStart = "", clipEnd = "", isPlaylist = false) {
+      const parts = ["yt-dlp", isPlaylist ? "--yes-playlist" : "--no-playlist", "--add-metadata"];
       if (fmt === "audio_mp3") {
         parts.push("-x", "--audio-format", "mp3", "--audio-quality", "0");
       } else if (fmt === "audio_m4a") {
@@ -994,6 +1617,15 @@
       if (subs && !fmt.startsWith("audio_")) {
         parts.push("--write-subs", "--write-auto-subs", "--sub-langs", "'en.*'", "--embed-subs");
       }
+      const s = (clipStart || "").trim();
+      const e = (clipEnd || "").trim();
+      if (s || e) {
+        parts.push(
+          "--download-sections",
+          shellQuote(`*${s || "0"}-${e || "inf"}`),
+          "--force-keyframes-at-cuts"
+        );
+      }
       parts.push("--", shellQuote(url));
       return parts.join(" ");
     }
@@ -1002,10 +1634,103 @@
       const url = (currentVideoInfo && currentVideoInfo.webpage_url) || els.urlInput.value.trim();
       if (!backendConnected && url) {
         const subs = !selectedFormat.startsWith("audio_") && els.subsCheckbox.checked;
-        els.cliCode.textContent = buildYtDlpCliCommand(url, selectedFormat, subs);
+        const clipStart = els.clipStartInput.value.trim();
+        const clipEnd = els.clipEndInput.value.trim();
+        els.cliCode.textContent = buildYtDlpCliCommand(url, selectedFormat, subs, clipStart, clipEnd);
         els.cliBox.classList.add("show");
       } else {
         els.cliBox.classList.remove("show");
+      }
+    }
+
+    function getSelectedPlaylistEntries() {
+      if (!currentPlaylistInfo || !Array.isArray(currentPlaylistInfo.entries)) return [];
+      return currentPlaylistInfo.entries.filter((_, idx) => selectedPlaylistIndices.has(idx));
+    }
+
+    function buildPlaylistCliScript() {
+      if (!currentPlaylistInfo) return "";
+      const subs = !playlistFormat.startsWith("audio_") && els.playlistSubsCheckbox.checked;
+      const clipStart = els.playlistClipStart.value.trim();
+      const clipEnd = els.playlistClipEnd.value.trim();
+      const selected = getSelectedPlaylistEntries();
+      if (selected.length > 0) {
+        return selected
+          .map((entry) => buildYtDlpCliCommand(entry.url, playlistFormat, subs, clipStart, clipEnd))
+          .join("\n");
+      }
+      if (currentPlaylistInfo.sourceUrl && (!currentPlaylistInfo.entries || currentPlaylistInfo.entries.length === 0)) {
+        return buildYtDlpCliCommand(
+          currentPlaylistInfo.sourceUrl,
+          playlistFormat,
+          subs,
+          clipStart,
+          clipEnd,
+          true
+        );
+      }
+      return "";
+    }
+
+    function updatePlaylistCliBox() {
+      if (!backendConnected && currentPlaylistInfo) {
+        const script = buildPlaylistCliScript();
+        if (script) {
+          els.playlistCliCode.textContent = script;
+          els.playlistCliBox.classList.add("show");
+          return;
+        }
+      }
+      els.playlistCliBox.classList.remove("show");
+    }
+
+    function parseBatchUrls(rawText) {
+      return String(rawText || "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }
+
+    function updateBatchUiState() {
+      const urls = parseBatchUrls(els.batchUrlsInput.value);
+      const count = urls.length;
+      els.batchUrlCount.textContent =
+        count > 50
+          ? `${count} URLs (limit is 50 per batch)`
+          : `${count} URL${count === 1 ? "" : "s"} · up to 50 per batch`;
+      els.batchUrlCount.style.color = count > 50 ? "#fca5a5" : "";
+
+      if (!backendConnected && count > 0) {
+        const subs = !batchFormat.startsWith("audio_") && els.batchSubsCheckbox.checked;
+        const clipStart = els.batchClipStart.value.trim();
+        const clipEnd = els.batchClipEnd.value.trim();
+        const script = urls
+          .slice(0, 50)
+          .map((u) => buildYtDlpCliCommand(u, batchFormat, subs, clipStart, clipEnd))
+          .join("\n");
+        els.batchCliCode.textContent = script;
+        els.batchCliBox.classList.add("show");
+      } else {
+        els.batchCliBox.classList.remove("show");
+      }
+    }
+
+    function updatePlaylistActionButton() {
+      const selectedCount = getSelectedPlaylistEntries().length;
+      const isFallbackPlaylist =
+        currentPlaylistInfo &&
+        (!currentPlaylistInfo.entries || currentPlaylistInfo.entries.length === 0) &&
+        Boolean(currentPlaylistInfo.sourceUrl);
+
+      if (backendConnected) {
+        els.playlistDownloadBtn.textContent = `Download Selected (${selectedCount})`;
+        els.playlistDownloadBtn.disabled = selectedCount === 0;
+      } else if (isFallbackPlaylist) {
+        els.playlistDownloadBtn.textContent = "Copy Playlist Command";
+        els.playlistDownloadBtn.disabled = false;
+      } else {
+        els.playlistDownloadBtn.textContent = `Copy Script (${selectedCount})`;
+        els.playlistDownloadBtn.disabled = selectedCount === 0;
       }
     }
 
@@ -1028,12 +1753,57 @@
       if (backendConnected) {
         els.quickDownloadBtn.textContent = "Quick MP4";
         els.startDownloadBtn.textContent = "Download Selected";
+        els.batchDownloadBtn.textContent = "Queue All Downloads";
+        els.changeFolderBtn.style.display = "";
+        els.changeFolderBtn.disabled = false;
         els.cliBox.classList.remove("show");
+        els.playlistCliBox.classList.remove("show");
+        els.batchCliBox.classList.remove("show");
       } else {
         els.quickDownloadBtn.textContent = "Copy MP4 Cmd";
         els.startDownloadBtn.textContent = "Copy yt-dlp Command";
+        els.batchDownloadBtn.textContent = "Copy Batch Script";
+        els.changeFolderBtn.style.display = "none";
+        els.changeFolderBtn.disabled = true;
+        els.folderSettingsBar.classList.remove("show");
         updateCliBox();
+        updatePlaylistCliBox();
+        updateBatchUiState();
       }
+      updatePlaylistActionButton();
+    }
+
+    function setInputMode(mode) {
+      inputMode = mode === "batch" ? "batch" : "single";
+      const isBatch = inputMode === "batch";
+      els.modeSingleBtn.classList.toggle("active", !isBatch);
+      els.modeSingleBtn.setAttribute("aria-selected", String(!isBatch));
+      els.modeBatchBtn.classList.toggle("active", isBatch);
+      els.modeBatchBtn.setAttribute("aria-selected", String(isBatch));
+
+      els.singleModeArea.style.display = isBatch ? "none" : "block";
+      els.batchModeArea.classList.toggle("show", isBatch);
+
+      if (isBatch) {
+        els.inputCardTitle.textContent = "Batch Queue Multiple YT URLs";
+        els.inputCardSub.textContent =
+          "Paste one YT link per line (up to 50) and queue them all with shared format and clip settings.";
+        els.previewPanel.classList.remove("show");
+        els.playlistPanel.classList.remove("show");
+        updateBatchUiState();
+      } else {
+        els.inputCardTitle.textContent = "Paste a YT Video or Playlist URL";
+        els.inputCardSub.textContent =
+          "Fetch video or playlist details, pick your format or trim clip, and download locally.";
+        if (currentPlaylistInfo) {
+          els.playlistPanel.classList.add("show");
+          els.previewPanel.classList.remove("show");
+        } else if (currentVideoInfo) {
+          els.previewPanel.classList.add("show");
+          els.playlistPanel.classList.remove("show");
+        }
+      }
+      showError("");
     }
 
     function showError(msg) {
@@ -1044,6 +1814,16 @@
       }
       els.errorBox.textContent = msg;
       els.errorBox.classList.add("show");
+    }
+
+    function showFolderFeedback(msg, kind = "") {
+      if (!msg) {
+        els.folderFeedback.textContent = "";
+        els.folderFeedback.className = "folder-feedback";
+        return;
+      }
+      els.folderFeedback.textContent = msg;
+      els.folderFeedback.className = `folder-feedback show ${kind}`.trim();
     }
 
     function formatBytes(bytes) {
@@ -1092,6 +1872,64 @@
         .replace(/'/g, "&#39;");
     }
 
+    function updateDownloadsPathLabel(downloadsDir, isCustom = false) {
+      if (!downloadsDir) return;
+      els.downloadsPathLabel.textContent = isCustom
+        ? `Folder (Custom): ${downloadsDir}`
+        : `Folder: ${downloadsDir}`;
+    }
+
+    async function loadConfig() {
+      if (!backendConnected) return null;
+      try {
+        const res = await fetch(`${apiBase}/api/config`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        currentConfig = data;
+        if (data.downloads_dir) {
+          els.folderPathInput.value = data.downloads_dir;
+          updateDownloadsPathLabel(data.downloads_dir, Boolean(data.is_custom));
+        }
+        if (data.default_downloads_dir) {
+          els.folderDefaultHint.textContent = `Default: ${data.default_downloads_dir} · Must stay inside your home directory (supports ~).`;
+        }
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    async function saveFolderConfig(newPath) {
+      if (!backendConnected) return;
+      showFolderFeedback("");
+      els.saveFolderBtn.disabled = true;
+      els.resetFolderBtn.disabled = true;
+      try {
+        const res = await fetch(`${apiBase}/api/config`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ downloads_dir: newPath }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Could not update download folder.");
+        }
+        currentConfig = data;
+        els.folderPathInput.value = data.downloads_dir || "";
+        updateDownloadsPathLabel(data.downloads_dir, Boolean(data.is_custom));
+        showFolderFeedback(
+          newPath ? `Saved folder: ${data.downloads_dir}` : `Reset to default folder: ${data.downloads_dir}`,
+          "ok"
+        );
+        await loadFiles();
+      } catch (err) {
+        showFolderFeedback(err.message || "Failed to update folder.", "err");
+      } finally {
+        els.saveFolderBtn.disabled = false;
+        els.resetFolderBtn.disabled = false;
+      }
+    }
+
     async function checkHealth() {
       try {
         const controller = new AbortController();
@@ -1115,9 +1953,11 @@
           els.statusText.textContent = "yt-dlp not installed";
         }
         if (data.downloads_dir) {
-          els.downloadsPathLabel.textContent = `Folder: ${data.downloads_dir}`;
+          updateDownloadsPathLabel(data.downloads_dir, false);
+          els.folderPathInput.value = data.downloads_dir;
         }
         syncConnectionModeUI();
+        loadConfig();
         return true;
       } catch {
         backendConnected = false;
@@ -1132,10 +1972,8 @@
       }
     }
 
-    function renderFormats(availableHeights) {
-      const options = [
-        { id: "best_mp4", label: "Best MP4", tag: "Auto" },
-      ];
+    function buildFormatOptions(availableHeights) {
+      const options = [{ id: "best_mp4", label: "Best MP4", tag: "Auto" }];
       const heightLabels = {
         2160: ["4K", "2160p"],
         1440: ["2K", "1440p"],
@@ -1152,36 +1990,189 @@
       }
       options.push({ id: "audio_mp3", label: "MP3", tag: "Audio" });
       options.push({ id: "audio_m4a", label: "M4A", tag: "Audio" });
+      return options;
+    }
 
-      if (!options.some((o) => o.id === selectedFormat)) {
-        selectedFormat = "best_mp4";
+    function renderFormatGrid(gridEl, availableHeights, activeFmt, subsCheckboxEl, subsLabelEl, onSelect) {
+      const options = buildFormatOptions(availableHeights);
+      let current = activeFmt;
+      if (!options.some((o) => o.id === current)) {
+        current = "best_mp4";
       }
 
-      els.formatGrid.innerHTML = options
+      gridEl.innerHTML = options
         .map(
           (opt) => `
-          <button type="button" class="fmt-chip ${opt.id === selectedFormat ? "active" : ""}" data-fmt="${opt.id}">
+          <button type="button" class="fmt-chip ${opt.id === current ? "active" : ""}" data-fmt="${opt.id}">
             <span>${opt.label}</span>
             <span class="fmt-tag">${opt.tag}</span>
           </button>`
         )
         .join("");
 
-      els.formatGrid.querySelectorAll(".fmt-chip").forEach((btn) => {
+      const syncSubsState = (fmt) => {
+        const isAudio = fmt.startsWith("audio_");
+        subsCheckboxEl.disabled = isAudio;
+        subsLabelEl.style.opacity = isAudio ? "0.45" : "1";
+      };
+      syncSubsState(current);
+
+      gridEl.querySelectorAll(".fmt-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
-          selectedFormat = btn.dataset.fmt;
-          els.formatGrid.querySelectorAll(".fmt-chip").forEach((b) => b.classList.remove("active"));
+          const fmt = btn.dataset.fmt;
+          gridEl.querySelectorAll(".fmt-chip").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
-          const isAudio = selectedFormat.startsWith("audio_");
-          els.subsCheckbox.disabled = isAudio;
-          els.subsLabel.style.opacity = isAudio ? "0.45" : "1";
-          updateCliBox();
+          syncSubsState(fmt);
+          onSelect(fmt);
         });
       });
+
+      return current;
     }
 
-    async function fetchInfoBrowserFallback(url) {
-      const videoId = extractYouTubeId(url);
+    function renderFormats(availableHeights) {
+      selectedFormat = renderFormatGrid(
+        els.formatGrid,
+        availableHeights,
+        selectedFormat,
+        els.subsCheckbox,
+        els.subsLabel,
+        (fmt) => {
+          selectedFormat = fmt;
+          updateCliBox();
+        }
+      );
+    }
+
+    function renderPlaylistFormats() {
+      playlistFormat = renderFormatGrid(
+        els.playlistFormatGrid,
+        ALL_STANDARD_HEIGHTS,
+        playlistFormat,
+        els.playlistSubsCheckbox,
+        els.playlistSubsLabel,
+        (fmt) => {
+          playlistFormat = fmt;
+          updatePlaylistCliBox();
+        }
+      );
+    }
+
+    function renderBatchFormats() {
+      batchFormat = renderFormatGrid(
+        els.batchFormatGrid,
+        ALL_STANDARD_HEIGHTS,
+        batchFormat,
+        els.batchSubsCheckbox,
+        els.batchSubsLabel,
+        (fmt) => {
+          batchFormat = fmt;
+          updateBatchUiState();
+        }
+      );
+    }
+
+    function renderPlaylistPanel(data, sourceUrl) {
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      currentVideoInfo = null;
+      currentPlaylistInfo = { ...data, entries, sourceUrl };
+      selectedPlaylistIndices = new Set(entries.map((_, i) => i));
+
+      els.previewPanel.classList.remove("show");
+      els.playlistTitle.textContent = data.title || "YT Playlist";
+      els.playlistCountBadge.textContent =
+        entries.length > 0
+          ? `${entries.length} video${entries.length === 1 ? "" : "s"}`
+          : "Playlist URL";
+      els.playlistMeta.textContent = data.uploader
+        ? `${data.uploader}${entries.length >= 50 ? " · Showing first 50 items" : ""}`
+        : entries.length >= 50
+          ? "Showing first 50 items"
+          : "";
+
+      const urlInfo = parseYouTubeUrlInfo(sourceUrl);
+      els.playlistSingleBtn.style.display = urlInfo && urlInfo.videoId ? "" : "none";
+
+      if (entries.length === 0) {
+        els.playlistEntriesList.innerHTML = `<div class="empty-state">Connect the local server to browse and pick individual playlist items, or copy the playlist <code>yt-dlp</code> command below.</div>`;
+        els.selectAllPlaylistBtn.style.display = "none";
+        els.deselectAllPlaylistBtn.style.display = "none";
+      } else {
+        els.selectAllPlaylistBtn.style.display = "";
+        els.deselectAllPlaylistBtn.style.display = "";
+        els.playlistEntriesList.innerHTML = entries
+          .map((entry, idx) => {
+            const safeTitle = escapeHtml(entry.title || `Video #${idx + 1}`);
+            const safeChannel = escapeHtml(entry.uploader || "");
+            const thumb =
+              entry.thumbnail ||
+              (entry.id ? `https://i.ytimg.com/vi/${encodeURIComponent(entry.id)}/hqdefault.jpg` : "");
+            const durText =
+              entry.duration || entry.duration_string
+                ? formatDuration(entry.duration, entry.duration_string)
+                : "";
+            return `
+              <label class="playlist-item" data-idx="${idx}">
+                <input type="checkbox" class="playlist-entry-cb" data-idx="${idx}" checked />
+                <img class="playlist-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" />
+                <div class="playlist-item-info">
+                  <div class="playlist-item-title" title="${safeTitle}">${idx + 1}. ${safeTitle}</div>
+                  ${safeChannel ? `<div class="playlist-item-sub">${safeChannel}</div>` : ""}
+                </div>
+                ${durText ? `<span class="playlist-item-dur">${escapeHtml(durText)}</span>` : ""}
+              </label>
+            `;
+          })
+          .join("");
+      }
+
+      renderPlaylistFormats();
+      updatePlaylistActionButton();
+      els.playlistPanel.classList.add("show");
+      updatePlaylistCliBox();
+    }
+
+    function renderSingleVideoPanel(data, sourceUrl) {
+      currentPlaylistInfo = null;
+      currentVideoInfo = data;
+      els.playlistPanel.classList.remove("show");
+
+      const urlInfo = parseYouTubeUrlInfo(sourceUrl);
+      const hasPlaylist = Boolean(data.has_playlist || (urlInfo && urlInfo.hasPlaylist));
+      els.playlistNotice.classList.toggle("show", hasPlaylist);
+
+      els.previewThumb.src = data.thumbnail || "";
+      const durText =
+        data.duration || data.duration_string
+          ? formatDuration(data.duration, data.duration_string)
+          : "";
+      els.previewDuration.textContent = durText;
+      els.previewDuration.style.display = durText ? "block" : "none";
+      els.previewTitle.textContent = data.title || "Untitled Video";
+      els.previewChannel.textContent = data.uploader || "";
+      els.previewViews.textContent = formatViews(data.view_count);
+      els.previewDate.textContent = formatUploadDate(data.upload_date);
+      renderFormats(data.available_heights || [1080, 720, 480, 360]);
+      els.previewPanel.classList.add("show");
+      updateCliBox();
+    }
+
+    async function fetchInfoBrowserFallback(url, allowPlaylist = false) {
+      const urlInfo = parseYouTubeUrlInfo(url);
+      if (!urlInfo) {
+        throw new Error("Please enter a valid YT video or playlist URL (youtube.com or youtu.be).");
+      }
+      if ((allowPlaylist && urlInfo.hasPlaylist) || urlInfo.isPurePlaylist) {
+        return {
+          is_playlist: true,
+          id: urlInfo.listId || "",
+          title: urlInfo.listId ? `YT Playlist (${urlInfo.listId})` : "YT Playlist",
+          uploader: "Browser Mode (connect local server to list tracks)",
+          count: 0,
+          entries: [],
+        };
+      }
+      const videoId = urlInfo.videoId;
       if (!videoId) {
         throw new Error("Please enter a valid YT video URL (youtube.com or youtu.be).");
       }
@@ -1207,6 +2198,8 @@
       } catch {}
 
       return {
+        is_playlist: false,
+        has_playlist: urlInfo.hasPlaylist,
         id: videoId,
         title,
         uploader,
@@ -1216,11 +2209,11 @@
         upload_date: "",
         thumbnail,
         webpage_url: canonicalUrl,
-        available_heights: [2160, 1440, 1080, 720, 480, 360],
+        available_heights: ALL_STANDARD_HEIGHTS,
       };
     }
 
-    async function fetchInfo(e) {
+    async function fetchInfo(e, opts = {}) {
       if (e) e.preventDefault();
       showError("");
       const url = els.urlInput.value.trim();
@@ -1229,8 +2222,14 @@
         return;
       }
 
+      const urlInfo = parseYouTubeUrlInfo(url);
+      const allowPlaylist = opts.forceSingle
+        ? false
+        : Boolean(opts.forcePlaylist || (urlInfo && urlInfo.isPurePlaylist));
+
       els.fetchBtn.disabled = true;
       els.fetchBtn.innerHTML = `<span class="spinner"></span> Fetching...`;
+      if (els.loadFullPlaylistBtn) els.loadFullPlaylistBtn.disabled = true;
 
       try {
         let data;
@@ -1238,45 +2237,51 @@
           const res = await fetch(`${apiBase}/api/info`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url }),
+            body: JSON.stringify({ url, allow_playlist: allowPlaylist }),
           });
           data = await res.json();
           if (!res.ok) throw new Error(data.error || "Failed to fetch video info.");
         } else {
-          data = await fetchInfoBrowserFallback(url);
+          data = await fetchInfoBrowserFallback(url, allowPlaylist);
         }
 
-        currentVideoInfo = data;
-        els.previewThumb.src = data.thumbnail || "";
-        const durText = data.duration || data.duration_string
-          ? formatDuration(data.duration, data.duration_string)
-          : "";
-        els.previewDuration.textContent = durText;
-        els.previewDuration.style.display = durText ? "block" : "none";
-        els.previewTitle.textContent = data.title || "Untitled Video";
-        els.previewChannel.textContent = data.uploader || "";
-        els.previewViews.textContent = formatViews(data.view_count);
-        els.previewDate.textContent = formatUploadDate(data.upload_date);
-        renderFormats(data.available_heights || [1080, 720, 480, 360]);
-        els.previewPanel.classList.add("show");
-        updateCliBox();
+        if (data.is_playlist) {
+          renderPlaylistPanel(data, url);
+        } else {
+          renderSingleVideoPanel(data, url);
+        }
       } catch (err) {
         showError(err.message || "Could not fetch video details.");
       } finally {
         els.fetchBtn.disabled = false;
         els.fetchBtn.textContent = "Fetch Info";
+        if (els.loadFullPlaylistBtn) els.loadFullPlaylistBtn.disabled = false;
       }
     }
 
-    async function startDownload(url, fmt, title, subtitles) {
+    async function startDownload(url, fmt, title, subtitles, clipStart = "", clipEnd = "") {
       showError("");
+      let clipRange;
+      try {
+        clipRange = validateClipRange(clipStart, clipEnd);
+      } catch (err) {
+        showError(err.message);
+        return;
+      }
+
       if (!backendConnected) {
         const videoId = extractYouTubeId(url);
         if (!videoId) {
           showError("Please enter a valid YT URL (youtube.com or youtu.be).");
           return;
         }
-        const cmd = buildYtDlpCliCommand(url, fmt, subtitles);
+        const cmd = buildYtDlpCliCommand(
+          url,
+          fmt,
+          subtitles,
+          clipRange.clip_start,
+          clipRange.clip_end
+        );
         els.cliCode.textContent = cmd;
         els.cliBox.classList.add("show");
         await copyText(cmd, els.copyCliBtn, "Copy Command");
@@ -1287,7 +2292,14 @@
         const res = await fetch(`${apiBase}/api/download`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, format: fmt, title, subtitles }),
+          body: JSON.stringify({
+            url,
+            format: fmt,
+            title,
+            subtitles,
+            clip_start: clipRange.clip_start,
+            clip_end: clipRange.clip_end,
+          }),
         });
         const job = await res.json();
         if (!res.ok) throw new Error(job.error || "Failed to start download.");
@@ -1297,6 +2309,73 @@
         subscribeToJob(job.job_id);
       } catch (err) {
         showError(err.message || "Download request failed.");
+      }
+    }
+
+    async function startBatchDownload({
+      items,
+      urls,
+      format,
+      subtitles,
+      clipStart,
+      clipEnd,
+      triggerBtn,
+      defaultBtnLabel,
+    }) {
+      showError("");
+      const list = items && items.length ? items : (urls || []).map((u) => ({ url: u, title: "" }));
+      if (list.length === 0) {
+        showError("Please select or paste at least one YT URL.");
+        return;
+      }
+      if (list.length > 50) {
+        showError("Batch limit is 50 URLs at a time. Please shorten your list.");
+        return;
+      }
+
+      let clipRange;
+      try {
+        clipRange = validateClipRange(clipStart, clipEnd);
+      } catch (err) {
+        showError(err.message);
+        return;
+      }
+
+      if (triggerBtn) triggerBtn.disabled = true;
+      try {
+        const payload = {
+          format,
+          subtitles,
+          clip_start: clipRange.clip_start,
+          clip_end: clipRange.clip_end,
+        };
+        if (items && items.length) {
+          payload.items = items;
+        } else {
+          payload.urls = urls;
+        }
+
+        const res = await fetch(`${apiBase}/api/download-batch`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to queue batch downloads.");
+
+        const jobs = data.jobs || [];
+        for (const job of jobs) {
+          activeJobs.set(job.job_id, job);
+          subscribeToJob(job.job_id);
+        }
+        renderJobs();
+      } catch (err) {
+        showError(err.message || "Batch download request failed.");
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          if (defaultBtnLabel) triggerBtn.textContent = defaultBtnLabel;
+        }
       }
     }
 
@@ -1347,16 +2426,24 @@
             : escapeHtml(statsParts.join(" · ") || job.message || "");
 
           const encodedFile = job.filename ? encodeURIComponent(job.filename) : "";
-          const canCancel = ["starting", "downloading", "processing"].includes(job.status);
+          const canCancel = ["queued", "starting", "downloading", "processing"].includes(job.status);
+          const safeStatus = escapeHtml(job.status || "starting");
+          const clipTag =
+            job.clip_start || job.clip_end
+              ? `<span class="job-clip-tag">Clip ${escapeHtml(job.clip_start || "0")}–${escapeHtml(job.clip_end || "end")}</span>`
+              : "";
 
           return `
             <div class="job-item">
               <div class="job-top">
                 <div class="job-title" title="${title}">${title}</div>
-                <span class="job-badge ${job.status}">${job.status.toUpperCase()}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  ${clipTag}
+                  <span class="job-badge ${safeStatus}">${safeStatus.toUpperCase()}</span>
+                </div>
               </div>
               <div class="progress-track">
-                <div class="progress-fill ${job.status}" style="width: ${pct}%"></div>
+                <div class="progress-fill ${safeStatus}" style="width: ${pct}%"></div>
               </div>
               <div class="job-stats">
                 <span>${detailLine}</span>
@@ -1441,6 +2528,7 @@
       } catch {}
     }
 
+    // Delegated list handlers
     els.jobsList.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
@@ -1461,12 +2549,29 @@
       }
     });
 
+    els.playlistEntriesList.addEventListener("change", (e) => {
+      const cb = e.target.closest("input.playlist-entry-cb");
+      if (!cb) return;
+      const idx = Number(cb.dataset.idx);
+      if (cb.checked) {
+        selectedPlaylistIndices.add(idx);
+      } else {
+        selectedPlaylistIndices.delete(idx);
+      }
+      updatePlaylistActionButton();
+      updatePlaylistCliBox();
+    });
+
     function closeModal() {
       els.playerModal.classList.remove("show");
       els.modalBody.innerHTML = "";
     }
 
-    // Event bindings
+    // Mode toggle bindings
+    els.modeSingleBtn.addEventListener("click", () => setInputMode("single"));
+    els.modeBatchBtn.addEventListener("click", () => setInputMode("batch"));
+
+    // Companion backend bindings
     els.statusPill.addEventListener("click", () => {
       els.offlineBanner.classList.toggle("show");
     });
@@ -1491,13 +2596,24 @@
       if (ok) loadFiles();
     });
 
+    // Single video preview & clip trim bindings
     els.subsCheckbox.addEventListener("change", updateCliBox);
+    els.clipStartInput.addEventListener("input", updateCliBox);
+    els.clipEndInput.addEventListener("input", updateCliBox);
 
     els.copyCliBtn.addEventListener("click", () => {
       copyText(els.cliCode.textContent, els.copyCliBtn, "Copy Command");
     });
 
-    els.fetchForm.addEventListener("submit", fetchInfo);
+    els.loadFullPlaylistBtn.addEventListener("click", () => {
+      fetchInfo(null, { forcePlaylist: true });
+    });
+
+    els.playlistSingleBtn.addEventListener("click", () => {
+      fetchInfo(null, { forceSingle: true });
+    });
+
+    els.fetchForm.addEventListener("submit", (e) => fetchInfo(e));
 
     els.quickDownloadBtn.addEventListener("click", async () => {
       const url = els.urlInput.value.trim();
@@ -1505,9 +2621,19 @@
         showError("Please paste a YT URL first.");
         return;
       }
+      const clipStart = els.clipStartInput.value.trim();
+      const clipEnd = els.clipEndInput.value.trim();
       if (!backendConnected) {
         await fetchInfo();
-        const cmd = buildYtDlpCliCommand(url, "best_mp4", false);
+        const urlInfo = parseYouTubeUrlInfo(url);
+        const cmd = buildYtDlpCliCommand(
+          url,
+          "best_mp4",
+          false,
+          clipStart,
+          clipEnd,
+          Boolean(urlInfo && urlInfo.isPurePlaylist)
+        );
         els.cliCode.textContent = cmd;
         els.cliBox.classList.add("show");
         await copyText(cmd, els.quickDownloadBtn, "Copy MP4 Cmd");
@@ -1515,7 +2641,7 @@
       }
       const title =
         currentVideoInfo && currentVideoInfo.webpage_url === url ? currentVideoInfo.title : "";
-      startDownload(url, "best_mp4", title, false);
+      startDownload(url, "best_mp4", title, false, clipStart, clipEnd);
     });
 
     els.startDownloadBtn.addEventListener("click", async () => {
@@ -1523,16 +2649,174 @@
       if (!url) return;
       const title = currentVideoInfo ? currentVideoInfo.title : "";
       const subs = !selectedFormat.startsWith("audio_") && els.subsCheckbox.checked;
+      const clipStart = els.clipStartInput.value.trim();
+      const clipEnd = els.clipEndInput.value.trim();
       if (!backendConnected) {
-        const cmd = buildYtDlpCliCommand(url, selectedFormat, subs);
-        els.cliCode.textContent = cmd;
-        els.cliBox.classList.add("show");
-        await copyText(cmd, els.startDownloadBtn, "Copy yt-dlp Command");
+        try {
+          const clipRange = validateClipRange(clipStart, clipEnd);
+          showError("");
+          const cmd = buildYtDlpCliCommand(
+            url,
+            selectedFormat,
+            subs,
+            clipRange.clip_start,
+            clipRange.clip_end
+          );
+          els.cliCode.textContent = cmd;
+          els.cliBox.classList.add("show");
+          await copyText(cmd, els.startDownloadBtn, "Copy yt-dlp Command");
+        } catch (err) {
+          showError(err.message);
+        }
         return;
       }
-      startDownload(url, selectedFormat, title, subs);
+      startDownload(url, selectedFormat, title, subs, clipStart, clipEnd);
     });
 
+    // Playlist bindings
+    els.selectAllPlaylistBtn.addEventListener("click", () => {
+      if (!currentPlaylistInfo || !currentPlaylistInfo.entries) return;
+      selectedPlaylistIndices = new Set(currentPlaylistInfo.entries.map((_, i) => i));
+      els.playlistEntriesList.querySelectorAll("input.playlist-entry-cb").forEach((cb) => {
+        cb.checked = true;
+      });
+      updatePlaylistActionButton();
+      updatePlaylistCliBox();
+    });
+
+    els.deselectAllPlaylistBtn.addEventListener("click", () => {
+      selectedPlaylistIndices.clear();
+      els.playlistEntriesList.querySelectorAll("input.playlist-entry-cb").forEach((cb) => {
+        cb.checked = false;
+      });
+      updatePlaylistActionButton();
+      updatePlaylistCliBox();
+    });
+
+    els.playlistSubsCheckbox.addEventListener("change", updatePlaylistCliBox);
+    els.playlistClipStart.addEventListener("input", updatePlaylistCliBox);
+    els.playlistClipEnd.addEventListener("input", updatePlaylistCliBox);
+
+    els.copyPlaylistCliBtn.addEventListener("click", () => {
+      copyText(els.playlistCliCode.textContent, els.copyPlaylistCliBtn, "Copy Script");
+    });
+
+    els.playlistDownloadBtn.addEventListener("click", async () => {
+      if (!currentPlaylistInfo) return;
+      const selected = getSelectedPlaylistEntries();
+      const subs = !playlistFormat.startsWith("audio_") && els.playlistSubsCheckbox.checked;
+      const clipStart = els.playlistClipStart.value.trim();
+      const clipEnd = els.playlistClipEnd.value.trim();
+
+      if (!backendConnected) {
+        try {
+          validateClipRange(clipStart, clipEnd);
+          showError("");
+          const script = buildPlaylistCliScript();
+          if (!script) {
+            showError("Select at least one playlist item.");
+            return;
+          }
+          els.playlistCliCode.textContent = script;
+          els.playlistCliBox.classList.add("show");
+          await copyText(script, els.playlistDownloadBtn, els.playlistDownloadBtn.textContent);
+        } catch (err) {
+          showError(err.message);
+        }
+        return;
+      }
+
+      const items = selected.map((entry) => ({
+        url: entry.url,
+        title: entry.title || "",
+      }));
+      await startBatchDownload({
+        items,
+        format: playlistFormat,
+        subtitles: subs,
+        clipStart,
+        clipEnd,
+        triggerBtn: els.playlistDownloadBtn,
+        defaultBtnLabel: `Download Selected (${items.length})`,
+      });
+      updatePlaylistActionButton();
+    });
+
+    // Batch mode bindings
+    els.batchUrlsInput.addEventListener("input", updateBatchUiState);
+    els.batchSubsCheckbox.addEventListener("change", updateBatchUiState);
+    els.batchClipStart.addEventListener("input", updateBatchUiState);
+    els.batchClipEnd.addEventListener("input", updateBatchUiState);
+
+    els.batchPasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          const existing = els.batchUrlsInput.value.trim();
+          els.batchUrlsInput.value = existing ? `${existing}\n${text.trim()}` : text.trim();
+          updateBatchUiState();
+          els.batchUrlsInput.focus();
+        }
+      } catch {
+        els.batchUrlsInput.focus();
+      }
+    });
+
+    els.batchClearBtn.addEventListener("click", () => {
+      els.batchUrlsInput.value = "";
+      els.batchClipStart.value = "";
+      els.batchClipEnd.value = "";
+      showError("");
+      updateBatchUiState();
+      els.batchUrlsInput.focus();
+    });
+
+    els.copyBatchCliBtn.addEventListener("click", () => {
+      copyText(els.batchCliCode.textContent, els.copyBatchCliBtn, "Copy Script");
+    });
+
+    els.batchDownloadBtn.addEventListener("click", async () => {
+      const urls = parseBatchUrls(els.batchUrlsInput.value);
+      const subs = !batchFormat.startsWith("audio_") && els.batchSubsCheckbox.checked;
+      const clipStart = els.batchClipStart.value.trim();
+      const clipEnd = els.batchClipEnd.value.trim();
+
+      if (!backendConnected) {
+        if (urls.length === 0) {
+          showError("Please paste at least one YT URL.");
+          return;
+        }
+        if (urls.length > 50) {
+          showError("Batch limit is 50 URLs at a time.");
+          return;
+        }
+        try {
+          const clipRange = validateClipRange(clipStart, clipEnd);
+          showError("");
+          const script = urls
+            .map((u) => buildYtDlpCliCommand(u, batchFormat, subs, clipRange.clip_start, clipRange.clip_end))
+            .join("\n");
+          els.batchCliCode.textContent = script;
+          els.batchCliBox.classList.add("show");
+          await copyText(script, els.batchDownloadBtn, "Copy Batch Script");
+        } catch (err) {
+          showError(err.message);
+        }
+        return;
+      }
+
+      await startBatchDownload({
+        urls,
+        format: batchFormat,
+        subtitles: subs,
+        clipStart,
+        clipEnd,
+        triggerBtn: els.batchDownloadBtn,
+        defaultBtnLabel: "Queue All Downloads",
+      });
+    });
+
+    // URL input Paste & Clear
     els.pasteBtn.addEventListener("click", async () => {
       try {
         const text = await navigator.clipboard.readText();
@@ -1547,13 +2831,21 @@
 
     els.clearBtn.addEventListener("click", () => {
       els.urlInput.value = "";
+      els.clipStartInput.value = "";
+      els.clipEndInput.value = "";
       currentVideoInfo = null;
+      currentPlaylistInfo = null;
+      selectedPlaylistIndices.clear();
       els.previewPanel.classList.remove("show");
+      els.playlistPanel.classList.remove("show");
+      els.playlistNotice.classList.remove("show");
       els.cliBox.classList.remove("show");
+      els.playlistCliBox.classList.remove("show");
       showError("");
       els.urlInput.focus();
     });
 
+    // Jobs & Library bindings
     els.clearFinishedBtn.addEventListener("click", () => {
       for (const [id, job] of activeJobs.entries()) {
         if (["done", "error", "cancelled"].includes(job.status)) {
@@ -1563,10 +2855,41 @@
       renderJobs();
     });
 
+    els.changeFolderBtn.addEventListener("click", async () => {
+      if (!backendConnected) return;
+      const willShow = !els.folderSettingsBar.classList.contains("show");
+      els.folderSettingsBar.classList.toggle("show", willShow);
+      showFolderFeedback("");
+      if (willShow) {
+        if (!currentConfig) {
+          await loadConfig();
+        } else if (currentConfig.downloads_dir) {
+          els.folderPathInput.value = currentConfig.downloads_dir;
+        }
+        els.folderPathInput.focus();
+      }
+    });
+
+    els.saveFolderBtn.addEventListener("click", () => {
+      saveFolderConfig(els.folderPathInput.value.trim());
+    });
+
+    els.resetFolderBtn.addEventListener("click", () => {
+      saveFolderConfig("");
+    });
+
+    els.folderPathInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveFolderConfig(els.folderPathInput.value.trim());
+      }
+    });
+
     els.refreshFilesBtn.addEventListener("click", async () => {
       const ok = await checkHealth();
       if (ok) loadFiles();
     });
+
     els.closeModalBtn.addEventListener("click", closeModal);
     els.playerModal.addEventListener("click", (e) => {
       if (e.target === els.playerModal) closeModal();
@@ -1576,6 +2899,7 @@
     });
 
     // Init
+    renderBatchFormats();
     (async () => {
       const ok = await checkHealth();
       if (ok) loadFiles();

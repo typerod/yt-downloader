@@ -45,9 +45,16 @@ YT_WEBAPP_PORT=9000 YT_WEBAPP_CORS_ORIGINS="https://your-site.example" ./start.s
 
 ## Features
 
-- **Video preview**: Paste any YT URL to view thumbnail, duration, channel, views, and available resolutions (with zero-backend oEmbed fallback on GitHub Pages).
-- **Format & quality presets**: Best MP4, 4K (2160p), 1440p, 1080p, 720p, 480p, 360p, MP3 audio, and M4A audio.
-- **Optional English subtitles**: Embed available English subtitles into MP4 downloads.
-- **Real-time progress**: Live download percentage, speed, ETA, and ffmpeg muxing status via Server-Sent Events (SSE), with cancellation support.
-- **Built-in library & player**: Play downloaded videos/audio right in the browser (with HTTP range seeking), save them via your browser, or delete them from `./downloads/`.
+- **Single video, playlist & batch queue**: Paste a single video URL, load up to 50 entries from a playlist with selective checkboxes, or switch to **Batch URLs** mode to queue multiple URLs at once (bounded concurrency of 2 active downloads with queued cancellation).
+- **Clip start/end trimming**: Optional `Start` / `End` timestamps (`SS`, `MM:SS`, `HH:MM:SS`) passed via `--download-sections` + `--force-keyframes-at-cuts` in both companion and Browser Mode CLI commands.
+- **Custom download folder**: Click **Change Folder** in the Downloaded Library to save downloads to any folder inside your home directory (persisted locally in `.yt-downloader-config.json`), with one-click reset to `./downloads/`.
+- **Format & quality presets**: Best MP4, 4K (2160p), 1440p, 1080p, 720p, 480p, 360p, MP3 audio, and M4A audio, plus optional English subtitle embedding.
+- **Real-time progress**: Live download percentage, speed, ETA, and ffmpeg muxing status via Server-Sent Events (SSE), with cancellation support for queued and active jobs.
+- **Built-in library & player**: Play downloaded videos/audio right in the browser (with HTTP range seeking), save them via your browser, or delete them from disk.
 - **Copyable `yt-dlp` command fallback**: Works directly from GitHub Pages even when no local backend is running.
+
+## Running Tests
+
+```bash
+python3 -m unittest -v test_server.py
+```
