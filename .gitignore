@@ -1,0 +1,14 @@
+# Downloaded media
+downloads/*
+!downloads/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# macOS / Editors
+.DS_Store
+.vscode/
+.idea/
