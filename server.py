@@ -56,6 +56,28 @@ VALID_FORMATS = {
 
 IGNORED_EXTENSIONS = {".part", ".ytdl", ".tmp", ".temp", ".aria2"}
 
+DEFAULT_CORS_ORIGINS = {
+    "https://typerod.github.io",
+}
+
+
+def is_allowed_cors_origin(origin: str) -> bool:
+    """Allow GitHub Pages, local loopback origins, and optional YT_WEBAPP_CORS_ORIGINS."""
+    if not origin:
+        return False
+    origin = origin.strip().rstrip("/")
+    if origin in DEFAULT_CORS_ORIGINS:
+        return True
+    extra = os.environ.get("YT_WEBAPP_CORS_ORIGINS", "")
+    for item in extra.split(","):
+        cleaned = item.strip().rstrip("/")
+        if cleaned and (cleaned == "*" or cleaned == origin):
+            return True
+    parsed = urllib.parse.urlparse(origin)
+    if parsed.scheme in ("http", "https") and parsed.hostname in ("127.0.0.1", "localhost"):
+        return True
+    return False
+
 
 def build_env() -> Dict[str, str]:
     """Ensure Homebrew and common local bin directories are on PATH."""
@@ -412,9 +434,27 @@ class AppHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         sys.stderr.write(f"[yt-webapp] {self.address_string()} - {format % args}\n")
 
+    def _send_cors_headers(self) -> None:
+        origin = self.headers.get("Origin") or ""
+        if is_allowed_cors_origin(origin):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            if (self.headers.get("Access-Control-Request-Private-Network") or "").lower() == "true":
+                self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self._send_cors_headers()
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _send_json(self, payload: Any, status: int = HTTPStatus.OK) -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
+        self._send_cors_headers()
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -574,6 +614,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def _stream_progress(self, job: DownloadJob) -> None:
         self.send_response(HTTPStatus.OK)
+        self._send_cors_headers()
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
@@ -637,6 +678,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
         length = max(0, end - start + 1) if size > 0 else 0
         self.send_response(status)
+        self._send_cors_headers()
         self.send_header("Content-Type", mime)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(length))

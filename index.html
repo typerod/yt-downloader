@@ -98,6 +98,12 @@
       border: 1px solid var(--border);
       font-size: 0.78rem;
       color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .status-pill:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
     }
 
     .status-dot {
@@ -646,6 +652,65 @@
       font-size: 0.78rem;
       margin-top: 16px;
     }
+
+    /* Backend Settings Row inside Banner */
+    .backend-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .backend-input {
+      flex: 1 1 240px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .backend-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* CLI Fallback Command Box */
+    .cli-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid var(--border-strong);
+    }
+    .cli-box.show { display: block; }
+    .cli-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .cli-code {
+      display: block;
+      width: 100%;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #090b10;
+      border: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -665,17 +730,28 @@
         </div>
       </div>
 
-      <div class="status-pill" id="statusPill">
+      <button type="button" class="status-pill" id="statusPill" title="Click to configure local companion server">
         <span class="status-dot" id="statusDot"></span>
         <span id="statusText">Checking local backend...</span>
-      </div>
+      </button>
     </header>
 
     <div class="banner" id="offlineBanner">
-      <strong>Local backend server is not connected</strong>
-      Browsers block direct YouTube downloads via CORS and cannot merge adaptive streams in pure client-side HTML. Start the included local Python server, then open <b>http://127.0.0.1:8787</b>:
-      <br />
-      <code>./start.sh &nbsp; (or: python3 server.py)</code>
+      <strong id="bannerTitle">Browser Mode — Local Companion Server Not Connected</strong>
+      <span id="bannerDesc">
+        GitHub Pages is static HTML, so direct browser downloads are blocked by YouTube CORS. You can still preview videos &amp; copy ready-to-run <code>yt-dlp</code> commands below, or start your local companion server (<code>./start.sh</code>) for one-click downloads.
+      </span>
+      <div class="backend-row">
+        <input
+          type="url"
+          id="backendUrlInput"
+          class="backend-input"
+          placeholder="http://127.0.0.1:8787"
+          aria-label="Companion backend URL"
+        />
+        <button type="button" class="btn btn-secondary btn-sm" id="connectBackendBtn">Connect</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="resetBackendBtn">Reset Default</button>
+      </div>
     </div>
 
     <!-- URL Input & Preview Card -->
@@ -741,6 +817,14 @@
                 Download Selected
               </button>
             </div>
+
+            <div class="cli-box" id="cliBox">
+              <div class="cli-head">
+                <span>Browser Mode &middot; Run this command in your terminal (requires <b>yt-dlp</b> &amp; <b>ffmpeg</b>)</span>
+                <button type="button" class="btn btn-secondary btn-sm" id="copyCliBtn">Copy Command</button>
+              </div>
+              <code class="cli-code" id="cliCode"></code>
+            </div>
           </div>
         </div>
       </div>
@@ -789,12 +873,32 @@
   </div>
 
   <script>
-    const API_BASE = window.location.protocol === "file:" ? "http://127.0.0.1:8787" : "";
+    const STORAGE_KEY = "tubefetch_backend_url";
+    const IS_LOCAL_HOST =
+      window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+    const DEFAULT_API_BASE = IS_LOCAL_HOST ? "" : "http://127.0.0.1:8787";
+
+    function loadSavedApiBase() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved !== null) return saved.trim().replace(/\/+$/, "");
+      } catch {}
+      return DEFAULT_API_BASE;
+    }
+
+    let apiBase = loadSavedApiBase();
+    let backendConnected = false;
 
     const els = {
+      statusPill: document.getElementById("statusPill"),
       statusDot: document.getElementById("statusDot"),
       statusText: document.getElementById("statusText"),
       offlineBanner: document.getElementById("offlineBanner"),
+      bannerTitle: document.getElementById("bannerTitle"),
+      bannerDesc: document.getElementById("bannerDesc"),
+      backendUrlInput: document.getElementById("backendUrlInput"),
+      connectBackendBtn: document.getElementById("connectBackendBtn"),
+      resetBackendBtn: document.getElementById("resetBackendBtn"),
       fetchForm: document.getElementById("fetchForm"),
       urlInput: document.getElementById("urlInput"),
       pasteBtn: document.getElementById("pasteBtn"),
@@ -813,6 +917,9 @@
       subsCheckbox: document.getElementById("subsCheckbox"),
       subsLabel: document.getElementById("subsLabel"),
       startDownloadBtn: document.getElementById("startDownloadBtn"),
+      cliBox: document.getElementById("cliBox"),
+      cliCode: document.getElementById("cliCode"),
+      copyCliBtn: document.getElementById("copyCliBtn"),
       jobsCard: document.getElementById("jobsCard"),
       jobsList: document.getElementById("jobsList"),
       clearFinishedBtn: document.getElementById("clearFinishedBtn"),
@@ -825,9 +932,109 @@
       closeModalBtn: document.getElementById("closeModalBtn"),
     };
 
+    els.backendUrlInput.value = apiBase || window.location.origin;
+
     let currentVideoInfo = null;
     let selectedFormat = "best_mp4";
     const activeJobs = new Map();
+
+    function extractYouTubeId(rawUrl) {
+      try {
+        const u = new URL(rawUrl.trim());
+        const host = u.hostname.toLowerCase();
+        const allowed = [
+          "youtube.com",
+          "www.youtube.com",
+          "m.youtube.com",
+          "music.youtube.com",
+          "youtu.be",
+          "www.youtu.be",
+          "youtube-nocookie.com",
+          "www.youtube-nocookie.com",
+        ];
+        if (!allowed.includes(host)) return null;
+        if (host.includes("youtu.be")) {
+          const id = u.pathname.split("/").filter(Boolean)[0];
+          return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+        }
+        const v = u.searchParams.get("v");
+        if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+        const m = u.pathname.match(/^\/(shorts|embed|live|v)\/([A-Za-z0-9_-]{11})/);
+        return m ? m[2] : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function shellQuote(str) {
+      return "'" + String(str).replace(/'/g, "'\\''") + "'";
+    }
+
+    function buildYtDlpCliCommand(url, fmt, subs) {
+      const parts = ["yt-dlp", "--no-playlist", "--add-metadata"];
+      if (fmt === "audio_mp3") {
+        parts.push("-x", "--audio-format", "mp3", "--audio-quality", "0");
+      } else if (fmt === "audio_m4a") {
+        parts.push("-x", "--audio-format", "m4a", "--audio-quality", "0");
+      } else if (fmt === "best_mp4") {
+        parts.push(
+          "-f",
+          "'bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best'",
+          "--merge-output-format",
+          "mp4"
+        );
+      } else if (["2160", "1440", "1080", "720", "480", "360"].includes(fmt)) {
+        parts.push(
+          "-f",
+          `'bestvideo[height<=${fmt}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${fmt}]+bestaudio/best[height<=${fmt}]/best'`,
+          "--merge-output-format",
+          "mp4"
+        );
+      }
+      if (subs && !fmt.startsWith("audio_")) {
+        parts.push("--write-subs", "--write-auto-subs", "--sub-langs", "'en.*'", "--embed-subs");
+      }
+      parts.push("--", shellQuote(url));
+      return parts.join(" ");
+    }
+
+    function updateCliBox() {
+      const url = (currentVideoInfo && currentVideoInfo.webpage_url) || els.urlInput.value.trim();
+      if (!backendConnected && url) {
+        const subs = !selectedFormat.startsWith("audio_") && els.subsCheckbox.checked;
+        els.cliCode.textContent = buildYtDlpCliCommand(url, selectedFormat, subs);
+        els.cliBox.classList.add("show");
+      } else {
+        els.cliBox.classList.remove("show");
+      }
+    }
+
+    async function copyText(text, btn, defaultLabel) {
+      try {
+        await navigator.clipboard.writeText(text);
+        if (btn) {
+          btn.textContent = "Copied!";
+          setTimeout(() => {
+            btn.textContent = defaultLabel;
+          }, 1600);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function syncConnectionModeUI() {
+      if (backendConnected) {
+        els.quickDownloadBtn.textContent = "Quick MP4";
+        els.startDownloadBtn.textContent = "Download Selected";
+        els.cliBox.classList.remove("show");
+      } else {
+        els.quickDownloadBtn.textContent = "Copy MP4 Cmd";
+        els.startDownloadBtn.textContent = "Copy yt-dlp Command";
+        updateCliBox();
+      }
+    }
 
     function showError(msg) {
       if (!msg) {
@@ -887,13 +1094,19 @@
 
     async function checkHealth() {
       try {
-        const res = await fetch(`${API_BASE}/api/health`);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch(`${apiBase}/api/health`, { signal: controller.signal });
+        clearTimeout(timer);
         if (!res.ok) throw new Error("Backend error");
         const data = await res.json();
+        backendConnected = true;
         els.offlineBanner.classList.remove("show");
         if (data.yt_dlp && data.ffmpeg) {
           els.statusDot.className = "status-dot ok";
-          els.statusText.textContent = "Ready · yt-dlp + ffmpeg";
+          els.statusText.textContent = apiBase
+            ? "Companion Connected · yt-dlp + ffmpeg"
+            : "Ready · yt-dlp + ffmpeg";
         } else if (data.yt_dlp) {
           els.statusDot.className = "status-dot warn";
           els.statusText.textContent = "yt-dlp ready (ffmpeg missing)";
@@ -904,11 +1117,17 @@
         if (data.downloads_dir) {
           els.downloadsPathLabel.textContent = `Folder: ${data.downloads_dir}`;
         }
+        syncConnectionModeUI();
         return true;
       } catch {
-        els.statusDot.className = "status-dot err";
-        els.statusText.textContent = "Backend offline";
+        backendConnected = false;
+        els.statusDot.className = "status-dot warn";
+        els.statusText.textContent = "Browser Mode · No Local Server";
         els.offlineBanner.classList.add("show");
+        els.downloadsPathLabel.textContent =
+          "Connect local server.py to download directly and browse local files";
+        els.filesList.innerHTML = `<div class="empty-state">Start <code>./start.sh</code> locally and click <b>Connect</b> above to manage downloads here, or use Browser Mode to preview videos and copy <code>yt-dlp</code> commands.</div>`;
+        syncConnectionModeUI();
         return false;
       }
     }
@@ -956,8 +1175,49 @@
           const isAudio = selectedFormat.startsWith("audio_");
           els.subsCheckbox.disabled = isAudio;
           els.subsLabel.style.opacity = isAudio ? "0.45" : "1";
+          updateCliBox();
         });
       });
+    }
+
+    async function fetchInfoBrowserFallback(url) {
+      const videoId = extractYouTubeId(url);
+      if (!videoId) {
+        throw new Error("Please enter a valid YouTube video URL (youtube.com or youtu.be).");
+      }
+      const canonicalUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      let title = `YouTube Video (${videoId})`;
+      let uploader = "YouTube";
+      let thumbnail = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const res = await fetch(
+          `https://noembed.com/embed?url=${encodeURIComponent(canonicalUrl)}`,
+          { signal: controller.signal }
+        );
+        clearTimeout(timer);
+        if (res.ok) {
+          const meta = await res.json();
+          if (meta.title) title = meta.title;
+          if (meta.author_name) uploader = meta.author_name;
+          if (meta.thumbnail_url) thumbnail = meta.thumbnail_url;
+        }
+      } catch {}
+
+      return {
+        id: videoId,
+        title,
+        uploader,
+        duration: 0,
+        duration_string: "",
+        view_count: 0,
+        upload_date: "",
+        thumbnail,
+        webpage_url: canonicalUrl,
+        available_heights: [2160, 1440, 1080, 720, 480, 360],
+      };
     }
 
     async function fetchInfo(e) {
@@ -973,23 +1233,33 @@
       els.fetchBtn.innerHTML = `<span class="spinner"></span> Fetching...`;
 
       try {
-        const res = await fetch(`${API_BASE}/api/info`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to fetch video info.");
+        let data;
+        if (backendConnected) {
+          const res = await fetch(`${apiBase}/api/info`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+          data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Failed to fetch video info.");
+        } else {
+          data = await fetchInfoBrowserFallback(url);
+        }
 
         currentVideoInfo = data;
         els.previewThumb.src = data.thumbnail || "";
-        els.previewDuration.textContent = formatDuration(data.duration, data.duration_string);
+        const durText = data.duration || data.duration_string
+          ? formatDuration(data.duration, data.duration_string)
+          : "";
+        els.previewDuration.textContent = durText;
+        els.previewDuration.style.display = durText ? "block" : "none";
         els.previewTitle.textContent = data.title || "Untitled Video";
         els.previewChannel.textContent = data.uploader || "";
         els.previewViews.textContent = formatViews(data.view_count);
         els.previewDate.textContent = formatUploadDate(data.upload_date);
         renderFormats(data.available_heights || [1080, 720, 480, 360]);
         els.previewPanel.classList.add("show");
+        updateCliBox();
       } catch (err) {
         showError(err.message || "Could not fetch video details.");
       } finally {
@@ -1000,8 +1270,21 @@
 
     async function startDownload(url, fmt, title, subtitles) {
       showError("");
+      if (!backendConnected) {
+        const videoId = extractYouTubeId(url);
+        if (!videoId) {
+          showError("Please enter a valid YouTube URL (youtube.com or youtu.be).");
+          return;
+        }
+        const cmd = buildYtDlpCliCommand(url, fmt, subtitles);
+        els.cliCode.textContent = cmd;
+        els.cliBox.classList.add("show");
+        await copyText(cmd, els.copyCliBtn, "Copy Command");
+        return;
+      }
+
       try {
-        const res = await fetch(`${API_BASE}/api/download`, {
+        const res = await fetch(`${apiBase}/api/download`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url, format: fmt, title, subtitles }),
@@ -1018,7 +1301,7 @@
     }
 
     function subscribeToJob(jobId) {
-      const es = new EventSource(`${API_BASE}/api/progress/${jobId}`);
+      const es = new EventSource(`${apiBase}/api/progress/${jobId}`);
       es.onmessage = (evt) => {
         try {
           const data = JSON.parse(evt.data);
@@ -1039,7 +1322,7 @@
 
     async function cancelJob(jobId) {
       try {
-        await fetch(`${API_BASE}/api/cancel/${jobId}`, { method: "POST" });
+        await fetch(`${apiBase}/api/cancel/${jobId}`, { method: "POST" });
       } catch {}
     }
 
@@ -1088,7 +1371,7 @@
                 ${
                   job.status === "done" && encodedFile
                     ? `
-                      <a class="btn btn-primary btn-sm" href="${API_BASE}/api/file/${encodedFile}" download>Save to Computer</a>
+                      <a class="btn btn-primary btn-sm" href="${apiBase}/api/file/${encodedFile}" download>Save to Computer</a>
                       <button type="button" class="btn btn-secondary btn-sm" data-action="play" data-encoded="${encodedFile}" data-name="${escapeHtml(job.filename)}">Play</button>
                     `
                     : ""
@@ -1101,8 +1384,9 @@
     }
 
     async function loadFiles() {
+      if (!backendConnected) return;
       try {
-        const res = await fetch(`${API_BASE}/api/files`);
+        const res = await fetch(`${apiBase}/api/files`);
         if (!res.ok) return;
         const data = await res.json();
         const files = data.files || [];
@@ -1128,7 +1412,7 @@
                 </div>
                 <div class="file-actions">
                   <button type="button" class="btn btn-secondary btn-sm" data-action="play" data-encoded="${encoded}" data-name="${safeName}">Play</button>
-                  <a class="btn btn-primary btn-sm" href="${API_BASE}/api/file/${encoded}" download>Save</a>
+                  <a class="btn btn-primary btn-sm" href="${apiBase}/api/file/${encoded}" download>Save</a>
                   <button type="button" class="btn btn-danger btn-sm" data-action="delete" data-encoded="${encoded}" data-name="${safeName}">Delete</button>
                 </div>
               </div>
@@ -1141,7 +1425,7 @@
     function openPlayer(encodedName, displayName) {
       const ext = displayName.split(".").pop().toLowerCase();
       const isAudio = ["mp3", "m4a", "wav", "opus", "ogg", "flac"].includes(ext);
-      const src = `${API_BASE}/api/file/${encodedName}?inline=1`;
+      const src = `${apiBase}/api/file/${encodedName}?inline=1`;
       els.modalTitle.textContent = displayName;
       els.modalBody.innerHTML = isAudio
         ? `<audio controls autoplay src="${src}"></audio>`
@@ -1152,7 +1436,7 @@
     async function deleteFile(encodedName, displayName) {
       if (!confirm(`Delete "${displayName}" from your local downloads folder?`)) return;
       try {
-        const res = await fetch(`${API_BASE}/api/file/${encodedName}`, { method: "DELETE" });
+        const res = await fetch(`${apiBase}/api/file/${encodedName}`, { method: "DELETE" });
         if (res.ok) loadFiles();
       } catch {}
     }
@@ -1183,12 +1467,50 @@
     }
 
     // Event bindings
+    els.statusPill.addEventListener("click", () => {
+      els.offlineBanner.classList.toggle("show");
+    });
+
+    els.connectBackendBtn.addEventListener("click", async () => {
+      const raw = els.backendUrlInput.value.trim().replace(/\/+$/, "");
+      apiBase = raw === window.location.origin ? "" : raw;
+      try {
+        localStorage.setItem(STORAGE_KEY, apiBase);
+      } catch {}
+      const ok = await checkHealth();
+      if (ok) loadFiles();
+    });
+
+    els.resetBackendBtn.addEventListener("click", async () => {
+      apiBase = DEFAULT_API_BASE;
+      els.backendUrlInput.value = apiBase || window.location.origin;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+      const ok = await checkHealth();
+      if (ok) loadFiles();
+    });
+
+    els.subsCheckbox.addEventListener("change", updateCliBox);
+
+    els.copyCliBtn.addEventListener("click", () => {
+      copyText(els.cliCode.textContent, els.copyCliBtn, "Copy Command");
+    });
+
     els.fetchForm.addEventListener("submit", fetchInfo);
 
-    els.quickDownloadBtn.addEventListener("click", () => {
+    els.quickDownloadBtn.addEventListener("click", async () => {
       const url = els.urlInput.value.trim();
       if (!url) {
         showError("Please paste a YouTube URL first.");
+        return;
+      }
+      if (!backendConnected) {
+        await fetchInfo();
+        const cmd = buildYtDlpCliCommand(url, "best_mp4", false);
+        els.cliCode.textContent = cmd;
+        els.cliBox.classList.add("show");
+        await copyText(cmd, els.quickDownloadBtn, "Copy MP4 Cmd");
         return;
       }
       const title =
@@ -1196,11 +1518,18 @@
       startDownload(url, "best_mp4", title, false);
     });
 
-    els.startDownloadBtn.addEventListener("click", () => {
+    els.startDownloadBtn.addEventListener("click", async () => {
       const url = (currentVideoInfo && currentVideoInfo.webpage_url) || els.urlInput.value.trim();
       if (!url) return;
       const title = currentVideoInfo ? currentVideoInfo.title : "";
       const subs = !selectedFormat.startsWith("audio_") && els.subsCheckbox.checked;
+      if (!backendConnected) {
+        const cmd = buildYtDlpCliCommand(url, selectedFormat, subs);
+        els.cliCode.textContent = cmd;
+        els.cliBox.classList.add("show");
+        await copyText(cmd, els.startDownloadBtn, "Copy yt-dlp Command");
+        return;
+      }
       startDownload(url, selectedFormat, title, subs);
     });
 
@@ -1220,6 +1549,7 @@
       els.urlInput.value = "";
       currentVideoInfo = null;
       els.previewPanel.classList.remove("show");
+      els.cliBox.classList.remove("show");
       showError("");
       els.urlInput.focus();
     });
@@ -1233,7 +1563,10 @@
       renderJobs();
     });
 
-    els.refreshFilesBtn.addEventListener("click", loadFiles);
+    els.refreshFilesBtn.addEventListener("click", async () => {
+      const ok = await checkHealth();
+      if (ok) loadFiles();
+    });
     els.closeModalBtn.addEventListener("click", closeModal);
     els.playerModal.addEventListener("click", (e) => {
       if (e.target === els.playerModal) closeModal();
